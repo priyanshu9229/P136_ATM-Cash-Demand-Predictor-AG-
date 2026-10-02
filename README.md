@@ -1,28 +1,206 @@
 # P136 - ATM Cash Demand Predictor
 
-An industry-oriented machine learning and time-series forecasting
-project for predicting ATM cash demand.
+An industry-oriented machine learning and time-series forecasting project for predicting ATM cash demand.
 
 ## Objective
 
-Predict future ATM cash demand using historical transaction,
-calendar, and time-related information.
+Predict future ATM cash demand using historical ATM transaction, calendar, operational, environmental, and time-related information.
+
+The project follows an end-to-end data science and machine learning workflow, from data understanding and cleaning to model development, deployment, and documentation.
 
 ## Technology
 
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- Statsmodels
-- Matplotlib
-- Seaborn
-- FastAPI
-- PostgreSQL
-- React
-- Docker
-- AWS
+* Python
+* Pandas
+* NumPy
+* Matplotlib
+* Seaborn
+* Scikit-learn
+* Statsmodels
+* FastAPI
+* PostgreSQL
+* React
+* Docker
+* AWS
 
-## Status
+## Project Pipeline
 
-Project development in progress.
+```text
+Business Problem
+       ↓
+Data Collection
+       ↓
+Data Understanding
+       ↓
+Data Cleaning
+       ↓
+Exploratory Data Analysis (EDA)
+       ↓
+Feature Engineering
+       ↓
+Train / Validation / Test Strategy
+       ↓
+Baseline Model
+       ↓
+Machine Learning / Time-Series Models
+       ↓
+Model Evaluation
+       ↓
+Error Analysis
+       ↓
+Model Improvement
+       ↓
+Final Model
+       ↓
+Model Saving
+       ↓
+FastAPI Backend
+       ↓
+Database
+       ↓
+React Dashboard
+       ↓
+Authentication
+       ↓
+Docker
+       ↓
+AWS Deployment
+       ↓
+Documentation & Presentation
+```
+
+## Current Status
+
+### Completed
+
+* Phase 0 — Project Understanding
+* Phase 1 — Environment & Tools
+* Phase 2 — Python for Data Science
+* Phase 3.1 — Statistics Basics
+* Phase 3.2 — Data Understanding
+* Phase 3.3 — Data Cleaning
+
+### Current Stage
+
+* Phase 3.4 — Exploratory Data Analysis (EDA)
+
+## Dataset
+
+The project uses an externally sourced ATM cash management dataset for development and analysis.
+
+The dataset contains:
+
+* 6,000 records
+* 28 columns
+* ATM identification and location information
+* Transaction information
+* ATM operational information
+* Calendar and event information
+* Environmental information
+* UPI-related information
+
+The dataset is used as the working data source for the P136 project and is not represented as an HCLTech-provided dataset.
+
+## Data Pipeline and Lineage
+
+The project maintains a clear separation between the original dataset and processed data.
+
+```text
+External Dataset
+      │
+      ▼
+data/raw/
+      │
+      │
+      ▼
+notebooks/02_dataset_understanding.ipynb
+      │
+      ▼
+notebooks/03_data_cleaning.ipynb
+      │
+      ▼
+data/processed/
+      │
+      ▼
+notebooks/04_eda.ipynb
+      │
+      ▼
+Feature Engineering
+      │
+      ▼
+Model Development
+```
+
+### Data Handling
+
+* The original dataset is preserved in `data/raw/`.
+* Data cleaning is performed through `notebooks/03_data_cleaning.ipynb`.
+* The cleaned dataset is generated in `data/processed/`.
+* Raw and processed datasets are excluded from Git version control.
+* Data validation is performed after cleaning before the dataset is used for EDA and subsequent modeling stages.
+
+## Data Cleaning Summary
+
+The data-cleaning stage included:
+
+* Missing-value identification and handling
+* Duplicate-record verification
+* Date parsing and standardization
+* Categorical-value standardization
+* Invalid-value and anomaly investigation
+* Numerical data validation
+* Operational-value validation
+* Final dataset integrity checks
+
+The cleaned dataset was validated for:
+
+* 6,000 rows
+* 28 columns
+* No remaining missing values
+* No duplicate records
+* Expected column structure
+* Validated date range
+* Standardized categorical values
+
+The detailed implementation is documented in:
+
+```text
+notebooks/03_data_cleaning.ipynb
+```
+
+## Repository Structure
+
+```text
+P136_ATM_Cash_Demand_Predictor/
+│
+├── data/
+│   ├── external
+|   |── raw/
+│   │   └── original dataset
+│   │
+│   └── processed/
+│       └── cleaned dataset
+│
+├── notebooks/
+│   ├── 01_environment_test.ipynb
+│   ├── 02_dataset_understanding.ipynb
+│   ├── 03_data_cleaning.ipynb
+│   └── 04_eda.ipynb
+│
+├── python_for_data_science/
+│   └── learning notebooks
+│
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
+
+> Note: Future project directories such as `src/`, `models/`, `api/`, `frontend/`, and deployment-related folders will be introduced when their corresponding development stages begin.
+
+## Version Control
+
+The project uses Git and GitHub for source-code and notebook version control.
+
+Raw and generated processed datasets are excluded from the repository through `.gitignore`.
+
+The project maintains reproducible data-processing workflows through documented notebooks and a defined data lineage.
