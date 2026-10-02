@@ -25,7 +25,7 @@ The project follows an end-to-end data science and machine learning workflow, fr
 
 ## Project Pipeline
 
-```text
+```
 Business Problem
        ↓
 Data Collection
@@ -105,7 +105,7 @@ The dataset is used as the working data source for the P136 project and is not r
 
 The project maintains a clear separation between the original dataset and processed data.
 
-```text
+```
 External Dataset
       │
       ▼
@@ -164,13 +164,14 @@ The cleaned dataset was validated for:
 
 The detailed implementation is documented in:
 
-```text
+```
 notebooks/03_data_cleaning.ipynb
+
 ```
 
 ## Repository Structure
 
-```text
+
 P136_ATM_Cash_Demand_Predictor/
 │
 ├── data/
@@ -193,7 +194,7 @@ P136_ATM_Cash_Demand_Predictor/
 ├── .gitignore
 ├── README.md
 └── requirements.txt
-```
+
 
 > Note: Future project directories such as `src/`, `models/`, `api/`, `frontend/`, and deployment-related folders will be introduced when their corresponding development stages begin.
 
