@@ -171,7 +171,7 @@ notebooks/03_data_cleaning.ipynb
 
 ## Repository Structure
 
-
+```text
 P136_ATM_Cash_Demand_Predictor/
 │
 ├── data/
@@ -194,9 +194,9 @@ P136_ATM_Cash_Demand_Predictor/
 ├── .gitignore
 ├── README.md
 └── requirements.txt
+```
 
-
-> Note: Future project directories such as `src/`, `models/`, `api/`, `frontend/`, and deployment-related folders will be introduced when their corresponding development stages begin.
+> **Note:** Future project directories such as `src/`, `models/`, `api/`, `frontend/`, and deployment-related folders will be introduced when their corresponding development stages begin.
 
 ## Version Control
 
