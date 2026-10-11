@@ -78,10 +78,11 @@ Documentation & Presentation
 * Phase 2 — Python for Data Science
 * Phase 3 — Statistics & Data Analysis (Stages 3.1–3.4)
 * Stage 4.1 — Time Series
+* Stage 4.2 — Trend
 
 ### Current Stage
 
-* Phase 4 — Time-Series Fundamentals (Stage 4.2 — Trend)
+* Phase 4 — Time-Series Fundamentals (Stage 4.3 — Seasonality)
 
 ## Dataset
 
