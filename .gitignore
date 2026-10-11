@@ -25,3 +25,12 @@ Thumbs.db
 # Data
 data/raw/
 data/processed/
+
+# Rules
+AGENTS.md
+P136 ATM Cash Demand Predictor_Phases.txt
+INDUSTRY-STYLE P136 PIPELINE.md
+MasterPhase.md
+goal.md
+
+

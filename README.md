@@ -76,13 +76,12 @@ Documentation & Presentation
 * Phase 0 — Project Understanding
 * Phase 1 — Environment & Tools
 * Phase 2 — Python for Data Science
-* Phase 3.1 — Statistics Basics
-* Phase 3.2 — Data Understanding
-* Phase 3.3 — Data Cleaning
+* Phase 3 — Statistics & Data Analysis (Stages 3.1–3.4)
+* Stage 4.1 — Time Series
 
 ### Current Stage
 
-* Phase 3.4 — Exploratory Data Analysis (EDA)
+* Phase 4 — Time-Series Fundamentals (Stage 4.2 — Trend)
 
 ## Dataset
 
@@ -123,6 +122,9 @@ data/processed/
       │
       ▼
 notebooks/04_eda.ipynb
+      │
+      ▼
+notebooks/05_time_series_fundamentals.ipynb
       │
       ▼
 Feature Engineering
@@ -186,7 +188,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 01_environment_test.ipynb
 │   ├── 02_dataset_understanding.ipynb
 │   ├── 03_data_cleaning.ipynb
-│   └── 04_eda.ipynb
+│   ├── 04_eda.ipynb
+│   └── 05_time_series_fundamentals.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
