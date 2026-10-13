@@ -81,10 +81,11 @@ Documentation & Presentation
 * Stage 4.2 — Trend
 * Stage 4.3 — Seasonality
 * Stage 4.4 — Lag
+* Stage 4.5 — Rolling Features
 
 ### Current Stage
 
-* Phase 4 — Time-Series Fundamentals (Stage 4.5 — Rolling Features)
+* Phase 4 — Time-Series Fundamentals (Stage 4.6 — Time-Based Validation)
 
 ## Dataset
 
