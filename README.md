@@ -77,15 +77,17 @@ Documentation & Presentation
 * Phase 1 — Environment & Tools
 * Phase 2 — Python for Data Science
 * Phase 3 — Statistics & Data Analysis (Stages 3.1–3.4)
-* Stage 4.1 — Time Series
-* Stage 4.2 — Trend
-* Stage 4.3 — Seasonality
-* Stage 4.4 — Lag
-* Stage 4.5 — Rolling Features
+* Phase 4 — Time-Series Fundamentals (Stages 4.1–4.6)
+  * Stage 4.1 — Time Series
+  * Stage 4.2 — Trend
+  * Stage 4.3 — Seasonality
+  * Stage 4.4 — Lag
+  * Stage 4.5 — Rolling Features
+  * Stage 4.6 — Time-Based Validation
 
 ### Current Stage
 
-* Phase 4 — Time-Series Fundamentals (Stage 4.6 — Time-Based Validation)
+* Phase 5 — Machine Learning (Stage 5.1 — Supervised Learning)
 
 ## Dataset
 

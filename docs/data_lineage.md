@@ -69,9 +69,18 @@ Validation:
 
 The cleaned dataset is used as the input for:
 
-notebooks/04_eda.ipynb
+- `notebooks/04_eda.ipynb` (Phase 3 — Exploratory Data Analysis)
+- `notebooks/05_time_series_fundamentals.ipynb` (Phase 4 — Time-Series Fundamentals, daily network aggregation `188` rows, lag/rolling mechanics, and chronological validation design)
 
-Future stages will use the validated data for:
+## 7. Chronological Validation Boundaries (Established in Stage 4.6)
+
+- **Training Period:** `2023-01-01` to `2023-05-11` (`131` days; `4,192` ATM-date records)
+- **Validation Period:** `2023-05-12` to `2023-06-08` (`28` days / `4` full weeks; `896` ATM-date records)
+- **Test Period:**
+  - Complete 32-ATM window: `2023-06-09` to `2023-07-06` (`28` days / `4` full weeks; `896` ATM-date records)
+  - Full window (including partial 16-ATM final date `2023-07-07`): `2023-06-09` to `2023-07-07` (`29` days; `912` ATM-date records)
+
+Future stages will use the validated data and chronological split boundaries for:
 
 - Feature Engineering
 - Model Development
