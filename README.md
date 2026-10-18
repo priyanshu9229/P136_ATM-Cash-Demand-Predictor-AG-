@@ -84,15 +84,16 @@ Documentation & Presentation
   * Stage 4.4 — Lag
   * Stage 4.5 — Rolling Features
   * Stage 4.6 — Time-Based Validation
-* Phase 5 — Machine Learning
+* Phase 5 — Machine Learning (Stages 5.1–5.5)
   * Stage 5.1 — Supervised Learning
   * Stage 5.2 — Regression
   * Stage 5.3 — Train/Test
   * Stage 5.4 — Models
+  * Stage 5.5 — Model Selection
 
 ### Current Stage
 
-* Phase 5 — Machine Learning (Stage 5.5 — Model Selection)
+* Phase 6 — Feature Engineering (Stage 6.1 — Calendar Features)
 
 ## Dataset
 
