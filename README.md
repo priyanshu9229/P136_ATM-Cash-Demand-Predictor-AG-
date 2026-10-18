@@ -86,10 +86,11 @@ Documentation & Presentation
   * Stage 4.6 — Time-Based Validation
 * Phase 5 — Machine Learning
   * Stage 5.1 — Supervised Learning
+  * Stage 5.2 — Regression
 
 ### Current Stage
 
-* Phase 5 — Machine Learning (Stage 5.2 — Regression)
+* Phase 5 — Machine Learning (Stage 5.3 — Train/Test)
 
 ## Dataset
 
@@ -197,7 +198,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 02_dataset_understanding.ipynb
 │   ├── 03_data_cleaning.ipynb
 │   ├── 04_eda.ipynb
-│   └── 05_time_series_fundamentals.ipynb
+│   ├── 05_time_series_fundamentals.ipynb
+│   └── 06_machine_learning_fundamentals.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
