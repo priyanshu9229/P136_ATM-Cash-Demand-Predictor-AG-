@@ -88,10 +88,11 @@ Documentation & Presentation
   * Stage 5.1 — Supervised Learning
   * Stage 5.2 — Regression
   * Stage 5.3 — Train/Test
+  * Stage 5.4 — Models
 
 ### Current Stage
 
-* Phase 5 — Machine Learning (Stage 5.4 — Models)
+* Phase 5 — Machine Learning (Stage 5.5 — Model Selection)
 
 ## Dataset
 
