@@ -93,10 +93,11 @@ Documentation & Presentation
 * Phase 6 — Feature Engineering
   * Stage 6.1 — Calendar Features
   * Stage 6.2 — Lag Features
+  * Stage 6.3 — Rolling Features
 
 ### Current Stage
 
-* Phase 6 — Feature Engineering (Stage 6.3 — Rolling Features)
+* Phase 6 — Feature Engineering (Stage 6.4 — ATM-Specific Features)
 
 ## Dataset
 
