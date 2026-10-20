@@ -90,10 +90,12 @@ Documentation & Presentation
   * Stage 5.3 — Train/Test
   * Stage 5.4 — Models
   * Stage 5.5 — Model Selection
+* Phase 6 — Feature Engineering
+  * Stage 6.1 — Calendar Features
 
 ### Current Stage
 
-* Phase 6 — Feature Engineering (Stage 6.1 — Calendar Features)
+* Phase 6 — Feature Engineering (Stage 6.2 — Lag Features)
 
 ## Dataset
 
@@ -202,7 +204,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 03_data_cleaning.ipynb
 │   ├── 04_eda.ipynb
 │   ├── 05_time_series_fundamentals.ipynb
-│   └── 06_machine_learning_fundamentals.ipynb
+│   ├── 06_machine_learning_fundamentals.ipynb
+│   └── 07_feature_engineering.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
