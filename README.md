@@ -90,15 +90,16 @@ Documentation & Presentation
   * Stage 5.3 — Train/Test
   * Stage 5.4 — Models
   * Stage 5.5 — Model Selection
-* Phase 6 — Feature Engineering
+* Phase 6 — Feature Engineering (Stages 6.1–6.5)
   * Stage 6.1 — Calendar Features
   * Stage 6.2 — Lag Features
   * Stage 6.3 — Rolling Features
   * Stage 6.4 — ATM-Specific Features
+  * Stage 6.5 — Leakage Prevention
 
 ### Current Stage
 
-* Phase 6 — Feature Engineering (Stage 6.5 — Leakage Prevention)
+* Phase 7 — Model Evaluation (Stage 7.1 — MAE)
 
 ## Dataset
 
