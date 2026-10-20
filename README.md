@@ -94,10 +94,11 @@ Documentation & Presentation
   * Stage 6.1 — Calendar Features
   * Stage 6.2 — Lag Features
   * Stage 6.3 — Rolling Features
+  * Stage 6.4 — ATM-Specific Features
 
 ### Current Stage
 
-* Phase 6 — Feature Engineering (Stage 6.4 — ATM-Specific Features)
+* Phase 6 — Feature Engineering (Stage 6.5 — Leakage Prevention)
 
 ## Dataset
 
