@@ -96,15 +96,16 @@ Documentation & Presentation
   * Stage 6.3 — Rolling Features
   * Stage 6.4 — ATM-Specific Features
   * Stage 6.5 — Leakage Prevention
-* Phase 7 — Model Evaluation
+* Phase 7 — Model Evaluation (Stages 7.1–7.5)
   * Stage 7.1 — MAE
   * Stage 7.2 — RMSE
   * Stage 7.3 — MAPE
   * Stage 7.4 — Actual vs Predicted
+  * Stage 7.5 — Error Analysis
 
 ### Current Stage
 
-* Phase 7 — Model Evaluation (Stage 7.5 — Error Analysis)
+* Phase 8 — Model Tuning & Improvement (Stage 8.1 — Hyperparameter Optimization)
 
 ## Dataset
 
