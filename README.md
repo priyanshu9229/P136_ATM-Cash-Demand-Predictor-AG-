@@ -105,7 +105,7 @@ Documentation & Presentation
 
 ### Current Stage
 
-* Phase 8 — Model Tuning & Improvement (Stage 8.1 — Hyperparameter Optimization)
+* Phase 8 — ML Pipeline (Stage 8.1 — Preprocessing Pipeline)
 
 ## Dataset
 
