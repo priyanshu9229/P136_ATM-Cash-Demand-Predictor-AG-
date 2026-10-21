@@ -105,7 +105,12 @@ Documentation & Presentation
 
 ### Current Stage
 
-* Phase 8 — ML Pipeline (Stage 8.1 — Preprocessing Pipeline)
+* Phase 8 — ML Pipeline
+  * Stage 8.1 — Preprocessing Pipeline
+
+### Current Stage
+
+* Phase 8 — ML Pipeline (Stage 8.2 — Train Final Model)
 
 ## Dataset
 
@@ -216,7 +221,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 05_time_series_fundamentals.ipynb
 │   ├── 06_machine_learning_fundamentals.ipynb
 │   ├── 07_feature_engineering.ipynb
-│   └── 08_model_evaluation.ipynb
+│   ├── 08_model_evaluation.ipynb
+│   └── 09_ml_pipeline.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
