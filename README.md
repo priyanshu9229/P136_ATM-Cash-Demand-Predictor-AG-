@@ -98,10 +98,11 @@ Documentation & Presentation
   * Stage 6.5 — Leakage Prevention
 * Phase 7 — Model Evaluation
   * Stage 7.1 — MAE
+  * Stage 7.2 — RMSE
 
 ### Current Stage
 
-* Phase 7 — Model Evaluation (Stage 7.2 — RMSE)
+* Phase 7 — Model Evaluation (Stage 7.3 — MAPE)
 
 ## Dataset
 
