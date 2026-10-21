@@ -96,10 +96,12 @@ Documentation & Presentation
   * Stage 6.3 — Rolling Features
   * Stage 6.4 — ATM-Specific Features
   * Stage 6.5 — Leakage Prevention
+* Phase 7 — Model Evaluation
+  * Stage 7.1 — MAE
 
 ### Current Stage
 
-* Phase 7 — Model Evaluation (Stage 7.1 — MAE)
+* Phase 7 — Model Evaluation (Stage 7.2 — RMSE)
 
 ## Dataset
 
@@ -209,7 +211,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 04_eda.ipynb
 │   ├── 05_time_series_fundamentals.ipynb
 │   ├── 06_machine_learning_fundamentals.ipynb
-│   └── 07_feature_engineering.ipynb
+│   ├── 07_feature_engineering.ipynb
+│   └── 08_model_evaluation.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
