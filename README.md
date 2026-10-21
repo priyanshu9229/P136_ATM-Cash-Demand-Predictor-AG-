@@ -100,10 +100,11 @@ Documentation & Presentation
   * Stage 7.1 — MAE
   * Stage 7.2 — RMSE
   * Stage 7.3 — MAPE
+  * Stage 7.4 — Actual vs Predicted
 
 ### Current Stage
 
-* Phase 7 — Model Evaluation (Stage 7.4 — Actual vs Predicted)
+* Phase 7 — Model Evaluation (Stage 7.5 — Error Analysis)
 
 ## Dataset
 
