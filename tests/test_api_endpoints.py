@@ -4,22 +4,22 @@ from api.main import app
 client = TestClient(app)
 
 SAMPLE_VALID_PAYLOAD = {
-    "day": 9.0,
-    "month": 6.0,
+    "day": 9,
+    "month": 6,
+    "day_of_week": 4,
+    "is_weekend": 0,
+    "is_month_start": 0,
+    "is_month_end": 0,
+    "is_salary_day": 0,
     "lag_1": 14777150.0,
     "lag_2": 14521200.0,
     "lag_3": 14371900.0,
     "lag_7": 20192000.0,
     "lag_14": 16384100.0,
-    "rolling_mean_7": 16338964.285714285,
-    "rolling_std_7": 2401648.578010947,
-    "rolling_mean_14": 15910792.857142856,
-    "rolling_cv_7": 0.1469890340669139,
-    "day_of_week": 4.0,
-    "is_weekend": 0.0,
-    "is_month_start": 0.0,
-    "is_month_end": 0.0,
-    "is_salary_day": 0.0
+    "rolling_mean_7": 16338964.28,
+    "rolling_std_7": 2401648.58,
+    "rolling_mean_14": 15910792.86,
+    "rolling_cv_7": 0.147
 }
 
 
@@ -70,15 +70,33 @@ def test_predict_endpoint_valid_payload():
 
 
 def test_predict_endpoint_missing_feature():
-    """Verify that POST /predict returns 400 Bad Request when required features are missing."""
+    """Verify that POST /predict returns 422 Unprocessable Entity when required fields are missing."""
     incomplete_payload = SAMPLE_VALID_PAYLOAD.copy()
     del incomplete_payload["lag_7"]
     del incomplete_payload["is_salary_day"]
 
     with TestClient(app) as client:
         response = client.post("/predict", json=incomplete_payload)
-        assert response.status_code == 400
+        assert response.status_code == 422
         data = response.json()
-        assert "Missing required input features" in data["detail"]["error"]
-        assert "lag_7" in data["detail"]["missing_features"]
-        assert "is_salary_day" in data["detail"]["missing_features"]
+        assert "detail" in data
+        missing_fields = [err["loc"][-1] for err in data["detail"]]
+        assert "lag_7" in missing_fields
+        assert "is_salary_day" in missing_fields
+
+
+def test_predict_endpoint_out_of_bounds_validation():
+    """Verify that Pydantic rejects out-of-range inputs (e.g. month=15, day=35, negative lag)."""
+    invalid_payload = SAMPLE_VALID_PAYLOAD.copy()
+    invalid_payload["month"] = 15  # Out of range (1-12)
+    invalid_payload["day"] = 35    # Out of range (1-31)
+    invalid_payload["lag_1"] = -500.0  # Cannot have negative cash demand
+
+    with TestClient(app) as client:
+        response = client.post("/predict", json=invalid_payload)
+        assert response.status_code == 422
+        data = response.json()
+        err_fields = [err["loc"][-1] for err in data["detail"]]
+        assert "month" in err_fields
+        assert "day" in err_fields
+        assert "lag_1" in err_fields

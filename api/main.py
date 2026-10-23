@@ -7,10 +7,17 @@ import json
 import os
 from datetime import datetime
 
+from api.schemas import (
+    CashDemandPredictionRequest,
+    CashDemandPredictionResponse,
+    HealthResponse,
+    ServiceInfoResponse
+)
+
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "atm_cash_demand_pipeline.joblib")
 METADATA_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "pipeline_metadata.json")
 
-# Operational constant: 1 ATM cassette holds ₹12.50 Lakhs (established in Stage 7.1)
+# Operational constant: 1 standard ATM cassette holds ₹12.50 Lakhs (established in Stage 7.1)
 CASSETTE_CAPACITY_INR = 1250000.0
 
 REQUIRED_FEATURES = [
@@ -41,7 +48,7 @@ app = FastAPI(
 )
 
 
-@app.get("/", tags=["General"])
+@app.get("/", response_model=ServiceInfoResponse, tags=["General"])
 def read_root():
     """Root endpoint providing service identification and status."""
     return {
@@ -53,7 +60,7 @@ def read_root():
     }
 
 
-@app.get("/health", tags=["Monitoring"])
+@app.get("/health", response_model=HealthResponse, tags=["Monitoring"])
 def health_check():
     """Health check endpoint for container orchestrators and monitoring probes."""
     model_loaded = hasattr(app.state, "model") and app.state.model is not None
@@ -81,11 +88,11 @@ def get_model_metadata():
     return metadata
 
 
-@app.post("/predict", tags=["Forecasting"])
-def predict_cash_demand(payload: dict):
+@app.post("/predict", response_model=CashDemandPredictionResponse, tags=["Forecasting"])
+def predict_cash_demand(request: CashDemandPredictionRequest):
     """
     Generate daily ATM cash demand forecast and cassette replenishment recommendations.
-    Accepts raw feature dictionary, validates required features, and applies pipeline inference.
+    Accepts Pydantic-validated feature payload and executes pipeline inference.
     """
     # 1. Verify model readiness
     if not hasattr(app.state, "model") or app.state.model is None:
@@ -94,42 +101,31 @@ def predict_cash_demand(payload: dict):
             detail="Forecasting model is not loaded or unavailable."
         )
 
-    # 2. Validate presence of all 16 required features
-    missing_features = [f for f in REQUIRED_FEATURES if f not in payload]
-    if missing_features:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "error": "Missing required input features",
-                "missing_features": missing_features,
-                "expected_features": REQUIRED_FEATURES
-            }
-        )
-
-    # 3. Construct input DataFrame with strictly ordered features
+    # 2. Extract validated dictionary and arrange into strictly ordered DataFrame
+    payload = request.model_dump()
     try:
         input_data = {feat: [payload[feat]] for feat in REQUIRED_FEATURES}
         input_df = pd.DataFrame(input_data)
-        
-        # 4. Pipeline inference
+
+        # 3. Pipeline inference
         raw_pred = app.state.model.predict(input_df)[0]
     except Exception as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Inference error processing input features: {str(exc)}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Inference computation error: {str(exc)}"
         )
 
-    # 5. Business translation
+    # 4. Business translations
     predicted_demand_inr = round(float(raw_pred), 2)
     predicted_demand_lakhs = round(predicted_demand_inr / 1e5, 2)
     recommended_cassettes = math.ceil(max(predicted_demand_inr, 0) / CASSETTE_CAPACITY_INR)
 
-    return {
-        "status": "success",
-        "predicted_cash_demand_inr": predicted_demand_inr,
-        "predicted_cash_demand_lakhs": predicted_demand_lakhs,
-        "recommended_cassettes": recommended_cassettes,
-        "cassette_capacity_inr": CASSETTE_CAPACITY_INR,
-        "currency": "INR",
-        "timestamp": datetime.utcnow().isoformat()
-    }
+    return CashDemandPredictionResponse(
+        status="success",
+        predicted_cash_demand_inr=predicted_demand_inr,
+        predicted_cash_demand_lakhs=predicted_demand_lakhs,
+        recommended_cassettes=recommended_cassettes,
+        cassette_capacity_inr=CASSETTE_CAPACITY_INR,
+        currency="INR",
+        timestamp=datetime.utcnow().isoformat()
+    )

@@ -112,10 +112,11 @@ Documentation & Presentation
 * Phase 9 — FastAPI
   * Stage 9.1 — REST API
   * Stage 9.2 — Prediction Endpoint
+  * Stage 9.3 — Pydantic
 
 ### Current Stage
 
-* Phase 9 — FastAPI (Stage 9.3 — Pydantic)
+* Phase 9 — FastAPI (Stage 9.4 — API Testing)
 
 ## Dataset
 
@@ -211,7 +212,8 @@ notebooks/03_data_cleaning.ipynb
 P136_ATM_Cash_Demand_Predictor/
 │
 ├── api/
-│   └── main.py
+│   ├── main.py
+│   └── schemas.py
 │
 ├── data/
 │   ├── external
