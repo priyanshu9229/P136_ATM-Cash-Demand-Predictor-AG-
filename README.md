@@ -109,14 +109,15 @@ Documentation & Presentation
   * Stage 8.3 — Save Model
   * Stage 8.4 — Reproducibility
 
-* Phase 9 — FastAPI
+* Phase 9 — FastAPI (Stages 9.1–9.4)
   * Stage 9.1 — REST API
   * Stage 9.2 — Prediction Endpoint
   * Stage 9.3 — Pydantic
+  * Stage 9.4 — API Testing
 
 ### Current Stage
 
-* Phase 9 — FastAPI (Stage 9.4 — API Testing)
+* Phase 10 — PostgreSQL (Stage 10.1 — SQL)
 
 ## Dataset
 

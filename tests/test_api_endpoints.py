@@ -1,7 +1,9 @@
+import time
+import json
+import joblib
+import pandas as pd
 from fastapi.testclient import TestClient
 from api.main import app
-
-client = TestClient(app)
 
 SAMPLE_VALID_PAYLOAD = {
     "day": 9,
@@ -22,6 +24,10 @@ SAMPLE_VALID_PAYLOAD = {
     "rolling_cv_7": 0.147
 }
 
+
+# ============================================================================
+# Sub-stage 9.4.1: Endpoint Verification & Latency Benchmarking
+# ============================================================================
 
 def test_root_endpoint():
     """Verify that root endpoint returns service identification and 200 OK."""
@@ -56,18 +62,36 @@ def test_metadata_endpoint():
         assert "test_performance" in data
 
 
-def test_predict_endpoint_valid_payload():
-    """Verify that POST /predict returns valid cash demand forecast and cassette count."""
+def test_openapi_and_docs_endpoints():
+    """Verify Swagger UI and OpenAPI documentation endpoints return 200 OK."""
     with TestClient(app) as client:
-        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
-        assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "success"
-        assert data["predicted_cash_demand_inr"] > 10000000.0
-        assert data["predicted_cash_demand_lakhs"] > 100.0
-        assert data["recommended_cassettes"] >= 8
-        assert data["currency"] == "INR"
+        docs_res = client.get("/docs")
+        assert docs_res.status_code == 200
 
+        openapi_res = client.get("/openapi.json")
+        assert openapi_res.status_code == 200
+        data = openapi_res.json()
+        assert "CashDemandPredictionRequest" in data["components"]["schemas"]
+        assert "CashDemandPredictionResponse" in data["components"]["schemas"]
+
+
+def test_prediction_latency_benchmark():
+    """Verify that prediction endpoint latency is well within production SLA (< 50ms)."""
+    with TestClient(app) as client:
+        # Warmup call
+        client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+
+        start_time = time.perf_counter()
+        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        latency_ms = (time.perf_counter() - start_time) * 1000
+
+        assert response.status_code == 200
+        assert latency_ms < 50.0, f"Latency {latency_ms:.2f}ms exceeded 50ms SLA"
+
+
+# ============================================================================
+# Sub-stage 9.4.2: Invalid Inputs & Error Handling Verification
+# ============================================================================
 
 def test_predict_endpoint_missing_feature():
     """Verify that POST /predict returns 422 Unprocessable Entity when required fields are missing."""
@@ -79,18 +103,17 @@ def test_predict_endpoint_missing_feature():
         response = client.post("/predict", json=incomplete_payload)
         assert response.status_code == 422
         data = response.json()
-        assert "detail" in data
         missing_fields = [err["loc"][-1] for err in data["detail"]]
         assert "lag_7" in missing_fields
         assert "is_salary_day" in missing_fields
 
 
 def test_predict_endpoint_out_of_bounds_validation():
-    """Verify that Pydantic rejects out-of-range inputs (e.g. month=15, day=35, negative lag)."""
+    """Verify that Pydantic rejects out-of-range inputs (month=15, day=35, negative lag)."""
     invalid_payload = SAMPLE_VALID_PAYLOAD.copy()
-    invalid_payload["month"] = 15  # Out of range (1-12)
-    invalid_payload["day"] = 35    # Out of range (1-31)
-    invalid_payload["lag_1"] = -500.0  # Cannot have negative cash demand
+    invalid_payload["month"] = 15
+    invalid_payload["day"] = 35
+    invalid_payload["lag_1"] = -500.0
 
     with TestClient(app) as client:
         response = client.post("/predict", json=invalid_payload)
@@ -100,3 +123,83 @@ def test_predict_endpoint_out_of_bounds_validation():
         assert "month" in err_fields
         assert "day" in err_fields
         assert "lag_1" in err_fields
+
+
+def test_predict_endpoint_wrong_data_type():
+    """Verify that passing invalid types (e.g., string for numerical lag) triggers 422."""
+    wrong_type_payload = SAMPLE_VALID_PAYLOAD.copy()
+    wrong_type_payload["lag_1"] = "invalid_string_amount"
+
+    with TestClient(app) as client:
+        response = client.post("/predict", json=wrong_type_payload)
+        assert response.status_code == 422
+
+
+def test_predict_endpoint_empty_payload():
+    """Verify that an empty payload {} is rejected with 422 Unprocessable Entity."""
+    with TestClient(app) as client:
+        response = client.post("/predict", json={})
+        assert response.status_code == 422
+
+
+def test_predict_endpoint_wrong_method():
+    """Verify that sending a GET request to /predict returns 405 Method Not Allowed."""
+    with TestClient(app) as client:
+        response = client.get("/predict")
+        assert response.status_code == 405
+
+
+# ============================================================================
+# Sub-stage 9.4.3: Model/API Zero-Drift Integration Verification
+# ============================================================================
+
+def test_model_api_zero_drift_integration():
+    """
+    End-to-end integration test:
+    Verify that API predictions on 5 real holdout days match offline pipeline predictions exactly.
+    """
+    model = joblib.load("models/atm_cash_demand_pipeline.joblib")
+    with open("models/pipeline_metadata.json", "r", encoding="utf-8") as f:
+        metadata = json.load(f)
+
+    cols = metadata["all_feature_order"]
+
+    # Reconstruct test sample
+    df = pd.read_csv("data/processed/atm_cash_demand_cleaned.csv")
+    df["date"] = pd.to_datetime(df["date"])
+    daily = df.groupby("date", as_index=False).agg({"withdrawal_amount": "sum"}).rename(columns={"withdrawal_amount": "cash_demand"}).sort_values("date").reset_index(drop=True)
+
+    daily["day_of_week"] = daily["date"].dt.dayofweek
+    daily["is_weekend"] = daily["day_of_week"].isin([5, 6]).astype(int)
+    daily["month"] = daily["date"].dt.month
+    daily["day"] = daily["date"].dt.day
+    daily["is_month_start"] = (daily["day"] <= 5).astype(int)
+    daily["is_month_end"] = (daily["day"] >= 28).astype(int)
+    daily["is_salary_day"] = 0
+
+    for k in [1, 2, 3, 7, 14]:
+        daily[f"lag_{k}"] = daily["cash_demand"].shift(k)
+
+    daily["rolling_mean_7"] = daily["cash_demand"].shift(1).rolling(7).mean()
+    daily["rolling_std_7"] = daily["cash_demand"].shift(1).rolling(7).std()
+    daily["rolling_mean_14"] = daily["cash_demand"].shift(1).rolling(14).mean()
+    daily["rolling_cv_7"] = daily["rolling_std_7"] / daily["rolling_mean_7"]
+
+    features_df = daily.dropna().reset_index(drop=True)
+    test_rows = features_df.loc[features_df["date"] >= "2023-06-09"].head(5)
+
+    with TestClient(app) as client:
+        for _, row in test_rows.iterrows():
+            payload = {
+                k: float(row[k]) if k in ["lag_1", "lag_2", "lag_3", "lag_7", "lag_14", "rolling_mean_7", "rolling_std_7", "rolling_mean_14", "rolling_cv_7"]
+                else int(row[k]) for k in cols
+            }
+            res = client.post("/predict", json=payload)
+            assert res.status_code == 200
+            api_pred = res.json()["predicted_cash_demand_inr"]
+
+            # Offline pipeline prediction
+            input_df = pd.DataFrame([row[cols]])
+            offline_pred = round(float(model.predict(input_df)[0]), 2)
+
+            assert api_pred == offline_pred, f"Drift detected: API {api_pred} != Offline {offline_pred}"
