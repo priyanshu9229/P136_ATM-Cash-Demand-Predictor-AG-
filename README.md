@@ -106,10 +106,11 @@ Documentation & Presentation
 * Phase 8 — ML Pipeline
   * Stage 8.1 — Preprocessing Pipeline
   * Stage 8.2 — Train Final Model
+  * Stage 8.3 — Save Model
 
 ### Current Stage
 
-* Phase 8 — ML Pipeline (Stage 8.3 — Save Model)
+* Phase 8 — ML Pipeline (Stage 8.4 — Reproducibility)
 
 ## Dataset
 
@@ -211,6 +212,10 @@ P136_ATM_Cash_Demand_Predictor/
 │   │
 │   └── processed/
 │       └── cleaned dataset
+│
+├── models/
+│   ├── atm_cash_demand_pipeline.joblib
+│   └── pipeline_metadata.json
 │
 ├── notebooks/
 │   ├── 01_environment_test.ipynb

@@ -1,0 +1,58 @@
+{
+    "model_name": "ATM Cash Demand Production Predictor",
+    "version": "1.0.0",
+    "pipeline_type": "scikit-learn ColumnTransformer + RandomForestRegressor",
+    "trained_date_range": "2023-01-15 to 2023-06-08 (145 days)",
+    "test_date_range": "2023-06-09 to 2023-07-07 (29 days)",
+    "feature_count": 16,
+    "numeric_features": [
+        "day",
+        "month",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "lag_7",
+        "lag_14",
+        "rolling_mean_7",
+        "rolling_std_7",
+        "rolling_mean_14",
+        "rolling_cv_7"
+    ],
+    "categorical_features": [
+        "day_of_week",
+        "is_weekend",
+        "is_month_start",
+        "is_month_end",
+        "is_salary_day"
+    ],
+    "all_feature_order": [
+        "day",
+        "month",
+        "lag_1",
+        "lag_2",
+        "lag_3",
+        "lag_7",
+        "lag_14",
+        "rolling_mean_7",
+        "rolling_std_7",
+        "rolling_mean_14",
+        "rolling_cv_7",
+        "day_of_week",
+        "is_weekend",
+        "is_month_start",
+        "is_month_end",
+        "is_salary_day"
+    ],
+    "hyperparameters": {
+        "n_estimators": 100,
+        "max_depth": 4,
+        "random_state": 42
+    },
+    "test_performance": {
+        "mae_inr": 1442909.7814045444,
+        "mae_lakhs": 14.43,
+        "rmse_inr": 1963837.102219527,
+        "rmse_lakhs": 19.64,
+        "mape_percent": 9.47
+    }
+}
