@@ -103,14 +103,13 @@ Documentation & Presentation
   * Stage 7.4 — Actual vs Predicted
   * Stage 7.5 — Error Analysis
 
-### Current Stage
-
 * Phase 8 — ML Pipeline
   * Stage 8.1 — Preprocessing Pipeline
+  * Stage 8.2 — Train Final Model
 
 ### Current Stage
 
-* Phase 8 — ML Pipeline (Stage 8.2 — Train Final Model)
+* Phase 8 — ML Pipeline (Stage 8.3 — Save Model)
 
 ## Dataset
 
