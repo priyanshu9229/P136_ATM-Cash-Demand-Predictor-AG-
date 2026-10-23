@@ -109,9 +109,12 @@ Documentation & Presentation
   * Stage 8.3 — Save Model
   * Stage 8.4 — Reproducibility
 
+* Phase 9 — FastAPI
+  * Stage 9.1 — REST API
+
 ### Current Stage
 
-* Phase 9 — FastAPI (Stage 9.1 — REST API)
+* Phase 9 — FastAPI (Stage 9.2 — Prediction Endpoint)
 
 ## Dataset
 
@@ -206,6 +209,9 @@ notebooks/03_data_cleaning.ipynb
 ```text
 P136_ATM_Cash_Demand_Predictor/
 │
+├── api/
+│   └── main.py
+│
 ├── data/
 │   ├── external
 |   |── raw/
@@ -231,6 +237,9 @@ P136_ATM_Cash_Demand_Predictor/
 │
 ├── python_for_data_science/
 │   └── learning notebooks
+│
+├── tests/
+│   └── test_api_endpoints.py
 │
 ├── .gitignore
 ├── README.md
