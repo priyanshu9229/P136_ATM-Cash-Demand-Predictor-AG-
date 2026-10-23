@@ -111,10 +111,11 @@ Documentation & Presentation
 
 * Phase 9 — FastAPI
   * Stage 9.1 — REST API
+  * Stage 9.2 — Prediction Endpoint
 
 ### Current Stage
 
-* Phase 9 — FastAPI (Stage 9.2 — Prediction Endpoint)
+* Phase 9 — FastAPI (Stage 9.3 — Pydantic)
 
 ## Dataset
 
