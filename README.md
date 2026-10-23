@@ -103,14 +103,15 @@ Documentation & Presentation
   * Stage 7.4 — Actual vs Predicted
   * Stage 7.5 — Error Analysis
 
-* Phase 8 — ML Pipeline
+* Phase 8 — ML Pipeline (Stages 8.1–8.4)
   * Stage 8.1 — Preprocessing Pipeline
   * Stage 8.2 — Train Final Model
   * Stage 8.3 — Save Model
+  * Stage 8.4 — Reproducibility
 
 ### Current Stage
 
-* Phase 8 — ML Pipeline (Stage 8.4 — Reproducibility)
+* Phase 9 — FastAPI (Stage 9.1 — REST API)
 
 ## Dataset
 
