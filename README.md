@@ -118,10 +118,11 @@ Documentation & Presentation
 * Phase 10 — PostgreSQL
   * Stage 10.1 — SQL
   * Stage 10.2 — Database Design
+  * Stage 10.3 — SQLAlchemy
 
 ### Current Stage
 
-* Phase 10 — PostgreSQL (Stage 10.3 — SQLAlchemy)
+* Phase 10 — PostgreSQL (Stage 10.4 — Connect API + Database)
 
 ## Dataset
 
@@ -217,7 +218,9 @@ notebooks/03_data_cleaning.ipynb
 P136_ATM_Cash_Demand_Predictor/
 │
 ├── api/
+│   ├── database.py
 │   ├── main.py
+│   ├── models.py
 │   └── schemas.py
 │
 ├── data/

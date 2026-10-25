@@ -25,6 +25,8 @@ Thumbs.db
 # Data
 data/raw/
 data/processed/
+*.db
+*.sqlite3
 
 # Rules
 AGENTS.md
