@@ -128,15 +128,16 @@ Documentation & Presentation
   * Stage 11.4 — Audit History & Reconciliation Component
   * Stage 11.5 — End-to-End Verification & Dashboard Wrap-up
 
-* Phase 12 — Authentication & Authorization
+* Phase 12 — Authentication & Authorization (Stages 12.1–12.5)
   * Stage 12.1 — User Database Model & Password Hashing
   * Stage 12.2 — JWT Generation & Login Endpoint
   * Stage 12.3 — Route Protection & Role-Based Dependencies
   * Stage 12.4 — React Frontend Authentication & Login Modal
+  * Stage 12.5 — End-to-End Security Verification & Wrap-up
 
 ### Current Stage
 
-* Phase 12 — Authentication & Authorization (Stage 12.5 — End-to-End Security Verification & Wrap-up)
+* Phase 12 Complete (Awaiting user permission to begin Phase 13 — Docker Containerization)
 
 ## Dataset
 
@@ -307,6 +308,14 @@ npm --prefix frontend run dev
 ```
 - Interactive Dashboard UI: `http://localhost:5173`
 - Features: One-click demo presets, daily cash forecasting, physical cassette visualizer, and post-day reconciliation.
+
+### 3. Demo Login Accounts (Role-Based Access)
+
+| Username | Password | Role | Permissions |
+| :--- | :--- | :--- | :--- |
+| **`treasury`** | `Treasury@123` | `treasury_officer` | Full forecasting, cassette replenishment planning, and post-day actuals reconciliation |
+| **`auditor`** | `Auditor@123` | `auditor` | Read-only access to historical predictions, residual analysis, and APE drift metrics |
+| **`admin`** | `Admin@123` | `admin` | Full system administration and model execution privileges |
 
 ## Version Control
 
