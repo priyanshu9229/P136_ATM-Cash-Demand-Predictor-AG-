@@ -123,10 +123,11 @@ Documentation & Presentation
 
 * Phase 11 — React Dashboard
   * Stage 11.1 — Frontend Setup & CORS
+  * Stage 11.2 — Prediction Form Component
 
 ### Current Stage
 
-* Phase 11 — React Dashboard (Stage 11.2 — Prediction Form Component)
+* Phase 11 — React Dashboard (Stage 11.3 — Cash & Cassette Visualizer Component)
 
 ## Dataset
 
