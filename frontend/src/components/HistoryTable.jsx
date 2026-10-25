@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 
 const API_BASE_URL = 'http://localhost:8000'
 
-export default function HistoryTable() {
+export default function HistoryTable({ token, userRole }) {
   const [history, setHistory] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -18,7 +18,8 @@ export default function HistoryTable() {
     setIsLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API_BASE_URL}/history?limit=50&skip=0`)
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {}
+      const res = await fetch(`${API_BASE_URL}/history?limit=50&skip=0`, { headers })
       if (!res.ok) {
         throw new Error(`Failed to load history (HTTP ${res.status})`)
       }
@@ -58,9 +59,12 @@ export default function HistoryTable() {
     setReconcileError(null)
 
     try {
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+
       const res = await fetch(`${API_BASE_URL}/history/${reconcileModalRecord.id}/reconcile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ actual_demand_inr: actualAmount })
       })
 
@@ -249,13 +253,19 @@ export default function HistoryTable() {
                       )}
                     </td>
                     <td>
-                      <button
-                        className="btn btn-outline"
-                        style={{ fontSize: '0.75rem', padding: '4px 10px' }}
-                        onClick={() => handleOpenReconcile(record)}
-                      >
-                        {isReconciled ? 'Edit Actuals' : 'Reconcile'}
-                      </button>
+                      {userRole === 'auditor' ? (
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-light)', fontStyle: 'italic' }}>
+                          Read Only
+                        </span>
+                      ) : (
+                        <button
+                          className="btn btn-outline"
+                          style={{ fontSize: '0.75rem', padding: '4px 10px' }}
+                          onClick={() => handleOpenReconcile(record)}
+                        >
+                          {isReconciled ? 'Edit Actuals' : 'Reconcile'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import PredictionForm from './components/PredictionForm.jsx'
 import CassetteVisualizer from './components/CassetteVisualizer.jsx'
 import HistoryTable from './components/HistoryTable.jsx'
+import LoginModal from './components/LoginModal.jsx'
 
 const API_BASE_URL = 'http://localhost:8000'
 
@@ -12,6 +13,18 @@ export default function App() {
     database_connected: false,
     timestamp: null
   })
+
+  // User authentication session state
+  const [authToken, setAuthToken] = useState(() => localStorage.getItem('atm_auth_token'))
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('atm_auth_user'))
+    } catch {
+      return null
+    }
+  })
+  const [showLoginModal, setShowLoginModal] = useState(!authToken)
+
   const [activeTab, setActiveTab] = useState('forecast') // 'forecast' | 'history'
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [predictionResult, setPredictionResult] = useState(null)
@@ -38,17 +51,47 @@ export default function App() {
     return () => clearInterval(timer)
   }, [])
 
+  // Handle successful login
+  const handleLoginSuccess = (user, token) => {
+    setCurrentUser(user)
+    setAuthToken(token)
+    setShowLoginModal(false)
+    setErrorMessage(null)
+  }
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.removeItem('atm_auth_token')
+    localStorage.removeItem('atm_auth_user')
+    setAuthToken(null)
+    setCurrentUser(null)
+    setShowLoginModal(true)
+  }
+
   // Handle forecast prediction submission to FastAPI POST /predict
   const handleForecastSubmit = async (formData) => {
+    if (!authToken) {
+      setShowLoginModal(true)
+      return
+    }
+
     setIsSubmitting(true)
     setErrorMessage(null)
 
     try {
       const response = await fetch(`${API_BASE_URL}/predict`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
         body: JSON.stringify(formData)
       })
+
+      if (response.status === 401) {
+        handleLogout()
+        throw new Error('Your session has expired. Please sign in again.')
+      }
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}))
@@ -64,8 +107,22 @@ export default function App() {
     }
   }
 
+  const getRoleBadgeClass = (role) => {
+    switch (role) {
+      case 'admin': return 'badge-success'
+      case 'auditor': return 'badge-warning'
+      case 'treasury_officer':
+      default: return 'badge-info'
+    }
+  }
+
   return (
     <div>
+      {/* Login Authentication Modal */}
+      {showLoginModal && (
+        <LoginModal onLoginSuccess={handleLoginSuccess} />
+      )}
+
       {/* Top Application Header */}
       <header className="app-header">
         <div className="header-content">
@@ -77,23 +134,58 @@ export default function App() {
             </div>
           </div>
 
-          <div className="header-status">
-            {apiHealth.status === 'healthy' ? (
-              <span className="status-badge status-online">
-                <span className="status-dot"></span>
-                API & Database Connected
-              </span>
-            ) : apiHealth.status === 'checking' ? (
-              <span className="status-badge">
-                <span className="status-dot" style={{ background: '#94a3b8' }}></span>
-                Connecting to backend...
-              </span>
-            ) : (
-              <span className="status-badge status-offline">
-                <span className="status-dot"></span>
-                Backend Offline (localhost:8000)
-              </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            {/* Authenticated User Session Pill */}
+            {currentUser && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '4px 10px',
+                background: 'var(--bg-subtle)',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border)'
+              }}>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                    👤 {currentUser.full_name}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span className={`badge ${getRoleBadgeClass(currentUser.role)}`} style={{ fontSize: '0.65rem' }}>
+                      {currentUser.role.replace('_', ' ').toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="btn btn-outline"
+                  style={{ fontSize: '0.72rem', padding: '3px 8px' }}
+                  title="Sign out or switch role"
+                >
+                  Logout
+                </button>
+              </div>
             )}
+
+            {/* Backend Health Status */}
+            <div className="header-status">
+              {apiHealth.status === 'healthy' ? (
+                <span className="status-badge status-online">
+                  <span className="status-dot"></span>
+                  API & DB Online
+                </span>
+              ) : apiHealth.status === 'checking' ? (
+                <span className="status-badge">
+                  <span className="status-dot" style={{ background: '#94a3b8' }}></span>
+                  Connecting...
+                </span>
+              ) : (
+                <span className="status-badge status-offline">
+                  <span className="status-dot"></span>
+                  Offline
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -147,6 +239,7 @@ export default function App() {
             <PredictionForm
               onSubmit={handleForecastSubmit}
               isSubmitting={isSubmitting}
+              userRole={currentUser?.role}
             />
 
             {/* Right Column: Cassette & Headroom Visualizer */}
@@ -154,7 +247,10 @@ export default function App() {
           </div>
         ) : (
           /* Tab 2: Historical Predictions Audit & Post-Day Reconciliation */
-          <HistoryTable />
+          <HistoryTable
+            token={authToken}
+            userRole={currentUser?.role}
+          />
         )}
       </main>
     </div>

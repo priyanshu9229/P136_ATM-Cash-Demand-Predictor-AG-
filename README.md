@@ -132,10 +132,11 @@ Documentation & Presentation
   * Stage 12.1 — User Database Model & Password Hashing
   * Stage 12.2 — JWT Generation & Login Endpoint
   * Stage 12.3 — Route Protection & Role-Based Dependencies
+  * Stage 12.4 — React Frontend Authentication & Login Modal
 
 ### Current Stage
 
-* Phase 12 — Authentication & Authorization (Stage 12.4 — React Frontend Authentication & Login Modal)
+* Phase 12 — Authentication & Authorization (Stage 12.5 — End-to-End Security Verification & Wrap-up)
 
 ## Dataset
 
@@ -250,6 +251,7 @@ P136_ATM_Cash_Demand_Predictor/
 │   │   ├── components/
 │   │   │   ├── CassetteVisualizer.jsx
 │   │   │   ├── HistoryTable.jsx
+│   │   │   ├── LoginModal.jsx
 │   │   │   └── PredictionForm.jsx
 │   │   ├── App.jsx
 │   │   ├── index.css

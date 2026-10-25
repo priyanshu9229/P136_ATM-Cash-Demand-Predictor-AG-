@@ -70,7 +70,7 @@ const PRESETS = {
   }
 }
 
-export default function PredictionForm({ onSubmit, isSubmitting }) {
+export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
   const [formData, setFormData] = useState(PRESETS.weekend_rush.values)
   const [selectedPreset, setSelectedPreset] = useState('weekend_rush')
 
@@ -346,14 +346,33 @@ export default function PredictionForm({ onSubmit, isSubmitting }) {
           </div>
         </div>
 
+        {/* Auditor Role Alert */}
+        {userRole === 'auditor' && (
+          <div style={{
+            background: 'var(--warning-bg)',
+            color: 'var(--warning)',
+            border: '1px solid var(--warning-border)',
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '16px',
+            fontSize: '0.82rem'
+          }}>
+            🔒 <strong>Auditor Role (Read-Only):</strong> Forecasting is restricted to Treasury Officers. Switch to a Treasury account to execute predictions.
+          </div>
+        )}
+
         {/* Form Action */}
         <button
           type="submit"
           className="btn btn-primary"
           style={{ width: '100%', padding: '12px', fontSize: '0.95rem' }}
-          disabled={isSubmitting}
+          disabled={isSubmitting || userRole === 'auditor'}
         >
-          {isSubmitting ? 'Calculating ML Forecast...' : '⚡ Generate Cash Demand Forecast'}
+          {isSubmitting
+            ? 'Calculating ML Forecast...'
+            : userRole === 'auditor'
+            ? '🔒 Forecasting Restricted (Auditor)'
+            : '⚡ Generate Cash Demand Forecast'}
         </button>
       </form>
     </div>
