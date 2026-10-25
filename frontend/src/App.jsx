@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import PredictionForm from './components/PredictionForm.jsx'
+import CassetteVisualizer from './components/CassetteVisualizer.jsx'
 
 const API_BASE_URL = 'http://localhost:8000'
 
@@ -147,58 +148,8 @@ export default function App() {
               isSubmitting={isSubmitting}
             />
 
-            {/* Right Column: Placeholder / Interim Summary */}
-            <div className="card">
-              <h2 className="card-title">Forecast Output & Cassette Plan</h2>
-              <p className="card-desc">
-                Machine learning prediction results and physical replenishment recommendations.
-              </p>
-
-              {predictionResult ? (
-                <div>
-                  <div className="metric-highlight">
-                    <div className="metric-highlight-label">Recommended Cash Load</div>
-                    <div className="metric-highlight-value">
-                      ₹{predictionResult.predicted_cash_demand_lakhs} L
-                    </div>
-                    <div className="metric-highlight-sub">
-                      Exact Forecast: ₹{predictionResult.predicted_cash_demand_inr.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
-                    <div style={{ padding: '14px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Cassettes Needed</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--primary)' }}>
-                        {predictionResult.recommended_cassettes} units
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>@ ₹12.50L / cassette</div>
-                    </div>
-
-                    <div style={{ padding: '14px', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Audit ID</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
-                        #{predictionResult.prediction_id || 'N/A'}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>Saved in forecast_records</div>
-                    </div>
-                  </div>
-
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', background: 'var(--bg-subtle)', padding: '10px 14px', borderRadius: 'var(--radius-sm)' }}>
-                    Generated at: {new Date(predictionResult.timestamp).toLocaleString()}
-                  </div>
-                </div>
-              ) : (
-                <div style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)' }}>
-                  <p style={{ fontWeight: 600, color: 'var(--text-muted)' }}>
-                    Awaiting Input Parameters
-                  </p>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-light)', marginTop: '8px' }}>
-                    Select a preset scenario on the left or customize values, then click "Generate Cash Demand Forecast".
-                  </p>
-                </div>
-              )}
-            </div>
+            {/* Right Column: Cassette & Headroom Visualizer */}
+            <CassetteVisualizer prediction={predictionResult} />
           </div>
         ) : (
           /* Tab 2: Historical Predictions Audit */
