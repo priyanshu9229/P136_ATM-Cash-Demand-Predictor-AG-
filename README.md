@@ -117,10 +117,11 @@ Documentation & Presentation
 
 * Phase 10 — PostgreSQL
   * Stage 10.1 — SQL
+  * Stage 10.2 — Database Design
 
 ### Current Stage
 
-* Phase 10 — PostgreSQL (Stage 10.2 — Database Design)
+* Phase 10 — PostgreSQL (Stage 10.3 — SQLAlchemy)
 
 ## Dataset
 
