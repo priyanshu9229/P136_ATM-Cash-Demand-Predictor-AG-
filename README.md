@@ -115,9 +115,12 @@ Documentation & Presentation
   * Stage 9.3 — Pydantic
   * Stage 9.4 — API Testing
 
+* Phase 10 — PostgreSQL
+  * Stage 10.1 — SQL
+
 ### Current Stage
 
-* Phase 10 — PostgreSQL (Stage 10.1 — SQL)
+* Phase 10 — PostgreSQL (Stage 10.2 — Database Design)
 
 ## Dataset
 
@@ -237,7 +240,8 @@ P136_ATM_Cash_Demand_Predictor/
 │   ├── 06_machine_learning_fundamentals.ipynb
 │   ├── 07_feature_engineering.ipynb
 │   ├── 08_model_evaluation.ipynb
-│   └── 09_ml_pipeline.ipynb
+│   ├── 09_ml_pipeline.ipynb
+│   └── 10_database_integration.ipynb
 │
 ├── python_for_data_science/
 │   └── learning notebooks
