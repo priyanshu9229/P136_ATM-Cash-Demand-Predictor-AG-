@@ -331,3 +331,56 @@ def test_demo_users_seeded_in_database():
         assert verify_password("Admin@123", user_dict["admin"].hashed_password) is True
 
 
+# ============================================================================
+# Phase 12 -- Stage 12.2: JWT Generation & Login Endpoint Verification
+# ============================================================================
+
+def test_login_successful_and_jwt_claims():
+    """Verify that POST /auth/login returns a valid JWT with user identity and role claims."""
+    from api.auth import decode_access_token
+
+    with TestClient(app) as client:
+        # Authenticate as Treasury Officer
+        response = client.post(
+            "/auth/login",
+            json={"username": "treasury", "password": "Treasury@123"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "access_token" in data
+        assert data["token_type"] == "bearer"
+        assert data["user"]["username"] == "treasury"
+        assert data["user"]["role"] == "treasury_officer"
+        assert "Priya Singh" in data["user"]["full_name"]
+
+        # Decode and verify JWT claims
+        token = data["access_token"]
+        claims = decode_access_token(token)
+        assert claims["sub"] == "treasury"
+        assert claims["role"] == "treasury_officer"
+        assert "exp" in claims
+        assert "iat" in claims
+
+
+def test_login_invalid_password_returns_401():
+    """Verify that submitting an incorrect password returns 401 Unauthorized."""
+    with TestClient(app) as client:
+        response = client.post(
+            "/auth/login",
+            json={"username": "treasury", "password": "IncorrectPassword999!"}
+        )
+        assert response.status_code == 401
+        assert "Invalid username or password" in response.json()["detail"]
+
+
+def test_login_nonexistent_user_returns_401():
+    """Verify that submitting a non-existent username returns 401 Unauthorized."""
+    with TestClient(app) as client:
+        response = client.post(
+            "/auth/login",
+            json={"username": "unknown_intruder", "password": "SomePassword123"}
+        )
+        assert response.status_code == 401
+
+
+

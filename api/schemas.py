@@ -100,3 +100,29 @@ class ServiceInfoResponse(BaseModel):
     status: str
     documentation: str
     timestamp: str
+
+
+class LoginRequest(BaseModel):
+    """
+    Pydantic schema validating user authentication credentials.
+    """
+    username: str = Field(..., description="User account username", examples=["treasury"])
+    password: str = Field(..., description="User account password", examples=["Treasury@123"])
+
+
+class UserInfoResponse(BaseModel):
+    """
+    Pydantic schema returning authenticated user identity and role.
+    """
+    username: str
+    full_name: str
+    role: str
+
+
+class TokenResponse(BaseModel):
+    """
+    Pydantic schema returning signed JWT access token and session metadata.
+    """
+    access_token: str
+    token_type: str = "bearer"
+    user: UserInfoResponse

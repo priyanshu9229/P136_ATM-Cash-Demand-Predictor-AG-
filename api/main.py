@@ -18,11 +18,14 @@ from api.schemas import (
     ReconciliationRequest,
     ReconciliationResponse,
     HealthResponse,
-    ServiceInfoResponse
+    ServiceInfoResponse,
+    LoginRequest,
+    TokenResponse,
+    UserInfoResponse
 )
 from api.database import engine, Base, get_db
 from api.models import ForecastRecord, User
-from api.auth import seed_demo_users
+from api.auth import seed_demo_users, verify_password, create_access_token
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "atm_cash_demand_pipeline.joblib")
 METADATA_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "pipeline_metadata.json")
@@ -83,6 +86,44 @@ def read_root():
         "documentation": "/docs",
         "timestamp": datetime.utcnow().isoformat()
     }
+
+
+@app.post("/auth/login", response_model=TokenResponse, tags=["Authentication"])
+def login(credentials: LoginRequest, db: Session = Depends(get_db)):
+    """
+    Authenticate user credentials and issue a signed JSON Web Token (JWT).
+    Enforces password verification against stored PBKDF2 hash.
+    """
+    user = db.query(User).filter(User.username == credentials.username).first()
+    if not user or not verify_password(credentials.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is deactivated."
+        )
+
+    # Issue JWT token encoding user identity and role claim
+    access_token = create_access_token({
+        "sub": user.username,
+        "role": user.role,
+        "full_name": user.full_name
+    })
+
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        user=UserInfoResponse(
+            username=user.username,
+            full_name=user.full_name,
+            role=user.role
+        )
+    )
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Monitoring"])

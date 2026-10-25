@@ -130,10 +130,11 @@ Documentation & Presentation
 
 * Phase 12 — Authentication & Authorization
   * Stage 12.1 — User Database Model & Password Hashing
+  * Stage 12.2 — JWT Generation & Login Endpoint
 
 ### Current Stage
 
-* Phase 12 — Authentication & Authorization (Stage 12.2 — JWT Generation & Login Endpoint)
+* Phase 12 — Authentication & Authorization (Stage 12.3 — Route Protection & Role-Based Dependencies)
 
 ## Dataset
 

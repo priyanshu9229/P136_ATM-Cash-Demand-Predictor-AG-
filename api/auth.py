@@ -1,9 +1,17 @@
+import os
 import hashlib
 import secrets
+from datetime import datetime, timedelta, timezone
+from typing import Optional, Dict, Any
+import jwt
 from sqlalchemy.orm import Session
-from datetime import datetime
 
 from api.models import User
+
+# JWT Cryptographic Configuration
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "p136-atm-treasury-jwt-secret-key-2026")
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 hours operational banking shift
 
 
 def hash_password(password: str) -> str:
@@ -39,6 +47,34 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return secrets.compare_digest(computed_key.hex(), expected_key)
     except Exception:
         return False
+
+
+def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+    """
+    Generate a cryptographically signed JSON Web Token (JWT) encoding user identity, role, and expiry.
+    """
+    to_encode = data.copy()
+    now = datetime.now(timezone.utc)
+    if expires_delta:
+        expire = now + expires_delta
+    else:
+        expire = now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+
+    to_encode.update({
+        "exp": expire,
+        "iat": now
+    })
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+
+def decode_access_token(token: str) -> Dict[str, Any]:
+    """
+    Decode and validate a JWT access token signature and expiration timestamp.
+    Raises jwt.PyJWTError if invalid or expired.
+    """
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    return payload
 
 
 def seed_demo_users(db: Session) -> None:
