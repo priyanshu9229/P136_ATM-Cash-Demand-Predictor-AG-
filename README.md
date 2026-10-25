@@ -128,9 +128,12 @@ Documentation & Presentation
   * Stage 11.4 — Audit History & Reconciliation Component
   * Stage 11.5 — End-to-End Verification & Dashboard Wrap-up
 
+* Phase 12 — Authentication & Authorization
+  * Stage 12.1 — User Database Model & Password Hashing
+
 ### Current Stage
 
-* Phase 11 Complete (Awaiting user permission to begin Phase 12 — Authentication & Authorization)
+* Phase 12 — Authentication & Authorization (Stage 12.2 — JWT Generation & Login Endpoint)
 
 ## Dataset
 
@@ -226,6 +229,7 @@ notebooks/03_data_cleaning.ipynb
 P136_ATM_Cash_Demand_Predictor/
 │
 ├── api/
+│   ├── auth.py
 │   ├── database.py
 │   ├── main.py
 │   ├── models.py

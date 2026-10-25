@@ -282,3 +282,52 @@ def test_cors_preflight_and_headers():
         assert response.headers.get("access-control-allow-credentials") == "true"
         assert "POST" in response.headers.get("access-control-allow-methods", "")
 
+
+# ============================================================================
+# Phase 12 -- Stage 12.1: Authentication & User Model Verification
+# ============================================================================
+
+def test_password_hashing_and_verification():
+    """Verify cryptographic password hashing (PBKDF2-HMAC-SHA256) and constant-time verification."""
+    from api.auth import hash_password, verify_password
+
+    raw_password = "SecureBankPassword2026!"
+    hashed = hash_password(raw_password)
+
+    assert hashed != raw_password
+    assert hashed.startswith("pbkdf2_sha256:100000:")
+    assert verify_password(raw_password, hashed) is True
+    assert verify_password("WrongPassword123", hashed) is False
+    assert verify_password("", hashed) is False
+
+
+def test_demo_users_seeded_in_database():
+    """Verify that startup lifespan seeds demo users with correct roles and hashed credentials."""
+    from api.database import SessionLocal
+    from api.models import User
+    from api.auth import verify_password
+
+    with TestClient(app):
+        # Trigger startup lifespan
+        pass
+
+    with SessionLocal() as db:
+        users = db.query(User).all()
+        assert len(users) >= 3
+
+        user_dict = {u.username: u for u in users}
+        assert "treasury" in user_dict
+        assert "auditor" in user_dict
+        assert "admin" in user_dict
+
+        # Verify role assignment
+        assert user_dict["treasury"].role == "treasury_officer"
+        assert user_dict["auditor"].role == "auditor"
+        assert user_dict["admin"].role == "admin"
+
+        # Verify password verification
+        assert verify_password("Treasury@123", user_dict["treasury"].hashed_password) is True
+        assert verify_password("Auditor@123", user_dict["auditor"].hashed_password) is True
+        assert verify_password("Admin@123", user_dict["admin"].hashed_password) is True
+
+

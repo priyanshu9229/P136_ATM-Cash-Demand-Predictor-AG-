@@ -46,3 +46,16 @@ class ForecastRecord(Base):
     error_inr: Mapped[Optional[float]] = mapped_column(sa.Float, nullable=True)
     model_version: Mapped[str] = mapped_column(sa.String(20), default="1.0.0")
     input_features_json: Mapped[str] = mapped_column(sa.Text, nullable=False)
+
+
+class User(Base):
+    """User account entity for role-based access control (RBAC)."""
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(sa.String(50), unique=True, index=True, nullable=False)
+    hashed_password: Mapped[str] = mapped_column(sa.String(255), nullable=False)
+    full_name: Mapped[str] = mapped_column(sa.String(100), nullable=False)
+    role: Mapped[str] = mapped_column(sa.String(30), nullable=False, default="treasury_officer")
+    is_active: Mapped[int] = mapped_column(sa.Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime, default=datetime.utcnow)

@@ -21,7 +21,8 @@ from api.schemas import (
     ServiceInfoResponse
 )
 from api.database import engine, Base, get_db
-from api.models import ForecastRecord
+from api.models import ForecastRecord, User
+from api.auth import seed_demo_users
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "atm_cash_demand_pipeline.joblib")
 METADATA_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "pipeline_metadata.json")
@@ -45,8 +46,10 @@ async def lifespan(app: FastAPI):
     else:
         app.state.model = None
 
-    # Ensure database schema is initialized
+    # Ensure database schema is initialized and demo accounts are seeded
     Base.metadata.create_all(bind=engine)
+    with Session(bind=engine) as session:
+        seed_demo_users(session)
 
     yield
     app.state.model = None
