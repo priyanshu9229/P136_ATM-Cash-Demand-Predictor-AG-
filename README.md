@@ -121,9 +121,12 @@ Documentation & Presentation
   * Stage 10.3 — SQLAlchemy
   * Stage 10.4 — Connect API + Database
 
+* Phase 11 — React Dashboard
+  * Stage 11.1 — Frontend Setup & CORS
+
 ### Current Stage
 
-* Phase 10 Complete (Awaiting user permission to begin Phase 11 — React Dashboard)
+* Phase 11 — React Dashboard (Stage 11.2 — Prediction Form Component)
 
 ## Dataset
 
@@ -226,11 +229,20 @@ P136_ATM_Cash_Demand_Predictor/
 │
 ├── data/
 │   ├── external
-|   |── raw/
+│   └── raw/
 │   │   └── original dataset
 │   │
 │   └── processed/
 │       └── cleaned dataset
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
 │
 ├── models/
 │   ├── atm_cash_demand_pipeline.joblib

@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -57,6 +58,15 @@ app = FastAPI(
     version="1.0.0",
     description="Production REST API for automated ATM daily cash replenishment forecasting with relational persistence.",
     lifespan=lifespan
+)
+
+# Enable CORS for frontend dashboard communication
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

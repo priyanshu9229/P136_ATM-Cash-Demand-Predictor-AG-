@@ -264,3 +264,21 @@ def test_forecast_history_reconciliation_workflow():
         )
         assert bad_res.status_code == 404
 
+
+def test_cors_preflight_and_headers():
+    """Verify CORS preflight OPTIONS and response headers allow React frontend requests."""
+    with TestClient(app) as client:
+        # Test OPTIONS preflight request from React dev server
+        response = client.options(
+            "/predict",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type"
+            }
+        )
+        assert response.status_code == 200
+        assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+        assert response.headers.get("access-control-allow-credentials") == "true"
+        assert "POST" in response.headers.get("access-control-allow-methods", "")
+
