@@ -1,18 +1,26 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Depends, Query, status
 from contextlib import asynccontextmanager
+from sqlalchemy.orm import Session
+from sqlalchemy import text
 import joblib
 import pandas as pd
 import math
 import json
 import os
-from datetime import datetime
+from datetime import datetime, date
+from typing import List
 
 from api.schemas import (
     CashDemandPredictionRequest,
     CashDemandPredictionResponse,
+    ForecastHistoryItem,
+    ReconciliationRequest,
+    ReconciliationResponse,
     HealthResponse,
     ServiceInfoResponse
 )
+from api.database import engine, Base, get_db
+from api.models import ForecastRecord
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "atm_cash_demand_pipeline.joblib")
 METADATA_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "pipeline_metadata.json")
@@ -30,11 +38,15 @@ REQUIRED_FEATURES = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load model once into application memory on startup and clean up on shutdown."""
+    """Load model once into application memory on startup, initialize database tables, and clean up on shutdown."""
     if os.path.exists(MODEL_PATH):
         app.state.model = joblib.load(MODEL_PATH)
     else:
         app.state.model = None
+
+    # Ensure database schema is initialized
+    Base.metadata.create_all(bind=engine)
+
     yield
     app.state.model = None
 
@@ -43,7 +55,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="P136 ATM Cash Demand Predictor API",
     version="1.0.0",
-    description="Production REST API for automated ATM daily cash replenishment forecasting.",
+    description="Production REST API for automated ATM daily cash replenishment forecasting with relational persistence.",
     lifespan=lifespan
 )
 
@@ -61,17 +73,24 @@ def read_root():
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Monitoring"])
-def health_check():
+def health_check(db: Session = Depends(get_db)):
     """Health check endpoint for container orchestrators and monitoring probes."""
     model_loaded = hasattr(app.state, "model") and app.state.model is not None
     model_file_exists = os.path.exists(MODEL_PATH)
     metadata_exists = os.path.exists(METADATA_PATH)
 
+    try:
+        db.execute(text("SELECT 1"))
+        db_connected = True
+    except Exception:
+        db_connected = False
+
     return {
-        "status": "healthy" if (model_loaded and metadata_exists) else "degraded",
+        "status": "healthy" if (model_loaded and metadata_exists and db_connected) else "degraded",
         "model_loaded": model_loaded,
         "model_file_exists": model_file_exists,
         "metadata_available": metadata_exists,
+        "database_connected": db_connected,
         "timestamp": datetime.utcnow().isoformat()
     }
 
@@ -89,10 +108,10 @@ def get_model_metadata():
 
 
 @app.post("/predict", response_model=CashDemandPredictionResponse, tags=["Forecasting"])
-def predict_cash_demand(request: CashDemandPredictionRequest):
+def predict_cash_demand(request: CashDemandPredictionRequest, db: Session = Depends(get_db)):
     """
-    Generate daily ATM cash demand forecast and cassette replenishment recommendations.
-    Accepts Pydantic-validated feature payload and executes pipeline inference.
+    Generate daily ATM cash demand forecast, cassette replenishment recommendations,
+    and persist the prediction into the relational audit database.
     """
     # 1. Verify model readiness
     if not hasattr(app.state, "model") or app.state.model is None:
@@ -120,6 +139,26 @@ def predict_cash_demand(request: CashDemandPredictionRequest):
     predicted_demand_lakhs = round(predicted_demand_inr / 1e5, 2)
     recommended_cassettes = math.ceil(max(predicted_demand_inr, 0) / CASSETTE_CAPACITY_INR)
 
+    # 5. Persist prediction audit log into relational database
+    try:
+        # Construct target forecast date (default to 2023 season if within historical bounds)
+        forecast_dt = date(2023, int(payload["month"]), int(payload["day"]))
+    except ValueError:
+        forecast_dt = date.today()
+
+    record = ForecastRecord(
+        forecast_date=forecast_dt,
+        predicted_demand_inr=predicted_demand_inr,
+        predicted_demand_lakhs=predicted_demand_lakhs,
+        recommended_cassettes=recommended_cassettes,
+        cassette_capacity_inr=CASSETTE_CAPACITY_INR,
+        model_version="1.0.0",
+        input_features_json=json.dumps(payload)
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
     return CashDemandPredictionResponse(
         status="success",
         predicted_cash_demand_inr=predicted_demand_inr,
@@ -127,5 +166,77 @@ def predict_cash_demand(request: CashDemandPredictionRequest):
         recommended_cassettes=recommended_cassettes,
         cassette_capacity_inr=CASSETTE_CAPACITY_INR,
         currency="INR",
-        timestamp=datetime.utcnow().isoformat()
+        timestamp=datetime.utcnow().isoformat(),
+        prediction_id=record.id
+    )
+
+
+@app.get("/history", response_model=List[ForecastHistoryItem], tags=["Audit & History"])
+def get_forecast_history(
+    limit: int = Query(50, ge=1, le=500, description="Maximum number of historical records to retrieve"),
+    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieve historical prediction audit logs chronologically ordered (most recent first).
+    Supports pagination for the React dashboard.
+    """
+    records = (
+        db.query(ForecastRecord)
+        .order_by(ForecastRecord.request_timestamp.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    return [
+        ForecastHistoryItem(
+            id=r.id,
+            request_timestamp=r.request_timestamp.isoformat(),
+            forecast_date=str(r.forecast_date),
+            predicted_demand_inr=r.predicted_demand_inr,
+            predicted_demand_lakhs=r.predicted_demand_lakhs,
+            recommended_cassettes=r.recommended_cassettes,
+            cassette_capacity_inr=r.cassette_capacity_inr,
+            actual_demand_inr=r.actual_demand_inr,
+            error_inr=r.error_inr,
+            model_version=r.model_version,
+            input_features_json=r.input_features_json
+        )
+        for r in records
+    ]
+
+
+@app.post("/history/{record_id}/reconcile", response_model=ReconciliationResponse, tags=["Audit & History"])
+def reconcile_actual_demand(
+    record_id: int,
+    request: ReconciliationRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Reconcile actual end-of-day cash withdrawals against a previously recorded forecast.
+    Calculates forecasting error (actual - predicted) and absolute percentage error.
+    """
+    record = db.query(ForecastRecord).filter(ForecastRecord.id == record_id).first()
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Forecast record with ID {record_id} not found."
+        )
+
+    record.actual_demand_inr = request.actual_demand_inr
+    record.error_inr = round(request.actual_demand_inr - record.predicted_demand_inr, 2)
+    db.commit()
+    db.refresh(record)
+
+    ape = round(abs(record.error_inr) / record.actual_demand_inr * 100.0, 2) if record.actual_demand_inr > 0 else 0.0
+
+    return ReconciliationResponse(
+        status="reconciled",
+        id=record.id,
+        forecast_date=str(record.forecast_date),
+        predicted_demand_inr=record.predicted_demand_inr,
+        actual_demand_inr=record.actual_demand_inr,
+        error_inr=record.error_inr,
+        absolute_percentage_error=ape,
+        message="Actual evening withdrawals successfully reconciled against model forecast."
     )

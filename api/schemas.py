@@ -38,6 +38,45 @@ class CashDemandPredictionResponse(BaseModel):
     cassette_capacity_inr: float = Field(1250000.0, description="Capacity per physical ATM cassette (₹12,50,000)")
     currency: str = Field("INR", description="Currency standard")
     timestamp: str = Field(..., description="ISO 8601 prediction timestamp")
+    prediction_id: Optional[int] = Field(None, description="Audit record primary key in database")
+
+
+class ForecastHistoryItem(BaseModel):
+    """
+    Pydantic schema representing a stored historical prediction audit record.
+    """
+    id: int
+    request_timestamp: str
+    forecast_date: str
+    predicted_demand_inr: float
+    predicted_demand_lakhs: float
+    recommended_cassettes: int
+    cassette_capacity_inr: float
+    actual_demand_inr: Optional[float] = None
+    error_inr: Optional[float] = None
+    model_version: str
+    input_features_json: str
+
+
+class ReconciliationRequest(BaseModel):
+    """
+    Pydantic schema for reconciling actual end-of-day withdrawals against model predictions.
+    """
+    actual_demand_inr: float = Field(..., ge=0.0, description="Actual end-of-day network cash withdrawn in INR", examples=[15714000.0])
+
+
+class ReconciliationResponse(BaseModel):
+    """
+    Pydantic schema returning reconciled drift metrics and residual analysis.
+    """
+    status: str
+    id: int
+    forecast_date: str
+    predicted_demand_inr: float
+    actual_demand_inr: float
+    error_inr: float
+    absolute_percentage_error: float
+    message: str
 
 
 class HealthResponse(BaseModel):
@@ -48,6 +87,7 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     model_file_exists: bool
     metadata_available: bool
+    database_connected: bool
     timestamp: str
 
 

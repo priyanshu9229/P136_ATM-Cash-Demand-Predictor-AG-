@@ -41,7 +41,7 @@ def test_root_endpoint():
 
 
 def test_health_endpoint():
-    """Verify health check returns 200 OK and healthy status."""
+    """Verify health check returns 200 OK, healthy status, and database connection."""
     with TestClient(app) as client:
         response = client.get("/health")
         assert response.status_code == 200
@@ -49,6 +49,7 @@ def test_health_endpoint():
         assert data["status"] == "healthy"
         assert data["model_loaded"] is True
         assert data["metadata_available"] is True
+        assert data["database_connected"] is True
 
 
 def test_metadata_endpoint():
@@ -203,3 +204,63 @@ def test_model_api_zero_drift_integration():
             offline_pred = round(float(model.predict(input_df)[0]), 2)
 
             assert api_pred == offline_pred, f"Drift detected: API {api_pred} != Offline {offline_pred}"
+
+
+# ============================================================================
+# Stage 10.4: Database Integration & Persistence Verification
+# ============================================================================
+
+def test_prediction_database_persistence_and_history():
+    """Verify that predictions are automatically persisted and queryable via GET /history."""
+    with TestClient(app) as client:
+        # Make a forecast request
+        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        assert pred_res.status_code == 200
+        pred_data = pred_res.json()
+        assert "prediction_id" in pred_data
+        assert pred_data["prediction_id"] is not None
+        saved_id = pred_data["prediction_id"]
+
+        # Retrieve history
+        hist_res = client.get("/history?limit=10")
+        assert hist_res.status_code == 200
+        history_list = hist_res.json()
+        assert len(history_list) >= 1
+
+        # Locate saved record
+        matched = [r for r in history_list if r["id"] == saved_id]
+        assert len(matched) == 1
+        record = matched[0]
+        assert record["predicted_demand_inr"] == pred_data["predicted_cash_demand_inr"]
+        assert record["recommended_cassettes"] == pred_data["recommended_cassettes"]
+
+
+def test_forecast_history_reconciliation_workflow():
+    """Verify end-to-end reconciliation: update actuals, compute residuals, and handle 404."""
+    with TestClient(app) as client:
+        # 1. Create a prediction record
+        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        assert pred_res.status_code == 200
+        rec_id = pred_res.json()["prediction_id"]
+
+        # 2. Reconcile with actual evening withdrawals
+        actual_amount = 16000000.0
+        reconcile_res = client.post(
+            f"/history/{rec_id}/reconcile",
+            json={"actual_demand_inr": actual_amount}
+        )
+        assert reconcile_res.status_code == 200
+        recon_data = reconcile_res.json()
+        assert recon_data["status"] == "reconciled"
+        assert recon_data["actual_demand_inr"] == actual_amount
+        expected_error = round(actual_amount - pred_res.json()["predicted_cash_demand_inr"], 2)
+        assert recon_data["error_inr"] == expected_error
+        assert recon_data["absolute_percentage_error"] > 0
+
+        # 3. Test 404 for non-existent record
+        bad_res = client.post(
+            "/history/999999/reconcile",
+            json={"actual_demand_inr": actual_amount}
+        )
+        assert bad_res.status_code == 404
+
