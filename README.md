@@ -121,15 +121,16 @@ Documentation & Presentation
   * Stage 10.3 — SQLAlchemy
   * Stage 10.4 — Connect API + Database
 
-* Phase 11 — React Dashboard
+* Phase 11 — React Dashboard (Stages 11.1–11.5)
   * Stage 11.1 — Frontend Setup & CORS
   * Stage 11.2 — Prediction Form Component
   * Stage 11.3 — Cash & Cassette Visualizer Component
   * Stage 11.4 — Audit History & Reconciliation Component
+  * Stage 11.5 — End-to-End Verification & Dashboard Wrap-up
 
 ### Current Stage
 
-* Phase 11 — React Dashboard (Stage 11.5 — End-to-End Verification & Dashboard Wrap-up)
+* Phase 11 Complete (Awaiting user permission to begin Phase 12 — Authentication & Authorization)
 
 ## Dataset
 
@@ -240,6 +241,10 @@ P136_ATM_Cash_Demand_Predictor/
 │
 ├── frontend/
 │   ├── src/
+│   │   ├── components/
+│   │   │   ├── CassetteVisualizer.jsx
+│   │   │   ├── HistoryTable.jsx
+│   │   │   └── PredictionForm.jsx
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -274,7 +279,26 @@ P136_ATM_Cash_Demand_Predictor/
 └── requirements.txt
 ```
 
-> **Note:** Future project directories such as `src/`, `models/`, `api/`, `frontend/`, and deployment-related folders will be introduced when their corresponding development stages begin.
+## Running the Application
+
+### 1. Start FastAPI Backend Service
+```powershell
+# Set Python path and start ASGI production server
+$env:PYTHONPATH="."
+.\.venv\Scripts\uvicorn api.main:app --reload --port 8000
+```
+- Interactive OpenAPI / Swagger Documentation: `http://localhost:8000/docs`
+- Health Probe Endpoint: `http://localhost:8000/health`
+- Forecast Prediction Endpoint: `POST http://localhost:8000/predict`
+- Historical Audit Log Endpoint: `GET http://localhost:8000/history`
+
+### 2. Start React Treasury Dashboard
+```powershell
+# Launch frontend development server
+npm --prefix frontend run dev
+```
+- Interactive Dashboard UI: `http://localhost:5173`
+- Features: One-click demo presets, daily cash forecasting, physical cassette visualizer, and post-day reconciliation.
 
 ## Version Control
 
