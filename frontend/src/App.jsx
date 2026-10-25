@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import PredictionForm from './components/PredictionForm.jsx'
 import CassetteVisualizer from './components/CassetteVisualizer.jsx'
+import HistoryTable from './components/HistoryTable.jsx'
 
 const API_BASE_URL = 'http://localhost:8000'
 
@@ -152,21 +153,8 @@ export default function App() {
             <CassetteVisualizer prediction={predictionResult} />
           </div>
         ) : (
-          /* Tab 2: Historical Predictions Audit */
-          <div className="card">
-            <h2 className="card-title">Historical Prediction Audit Log</h2>
-            <p className="card-desc">
-              Track previously generated forecasts, analyze cassette allocation accuracy, and reconcile actual evening withdrawals.
-            </p>
-            <div style={{ padding: '40px 20px', textAlign: 'center', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-md)' }}>
-              <p style={{ fontWeight: 600, color: 'var(--text-muted)' }}>
-                Audit History Component Scheduled
-              </p>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-light)', marginTop: '6px' }}>
-                Historical table and post-day reconciliation modal will be connected in Stage 11.5.
-              </p>
-            </div>
-          </div>
+          /* Tab 2: Historical Predictions Audit & Post-Day Reconciliation */
+          <HistoryTable />
         )}
       </main>
     </div>
