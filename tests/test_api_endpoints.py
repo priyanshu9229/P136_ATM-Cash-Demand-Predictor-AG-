@@ -25,6 +25,14 @@ SAMPLE_VALID_PAYLOAD = {
 }
 
 
+def get_auth_headers(client: TestClient, username: str = "treasury", password: str = "Treasury@123") -> dict:
+    """Helper to authenticate against POST /auth/login and retrieve Bearer authorization headers."""
+    res = client.post("/auth/login", json={"username": username, "password": password})
+    assert res.status_code == 200, f"Login failed: {res.text}"
+    token = res.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 # ============================================================================
 # Sub-stage 9.4.1: Endpoint Verification & Latency Benchmarking
 # ============================================================================
@@ -79,11 +87,12 @@ def test_openapi_and_docs_endpoints():
 def test_prediction_latency_benchmark():
     """Verify that prediction endpoint latency is well within production SLA (< 50ms)."""
     with TestClient(app) as client:
+        headers = get_auth_headers(client)
         # Warmup call
-        client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        client.post("/predict", json=SAMPLE_VALID_PAYLOAD, headers=headers)
 
         start_time = time.perf_counter()
-        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD, headers=headers)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         assert response.status_code == 200
@@ -101,7 +110,8 @@ def test_predict_endpoint_missing_feature():
     del incomplete_payload["is_salary_day"]
 
     with TestClient(app) as client:
-        response = client.post("/predict", json=incomplete_payload)
+        headers = get_auth_headers(client)
+        response = client.post("/predict", json=incomplete_payload, headers=headers)
         assert response.status_code == 422
         data = response.json()
         missing_fields = [err["loc"][-1] for err in data["detail"]]
@@ -117,7 +127,8 @@ def test_predict_endpoint_out_of_bounds_validation():
     invalid_payload["lag_1"] = -500.0
 
     with TestClient(app) as client:
-        response = client.post("/predict", json=invalid_payload)
+        headers = get_auth_headers(client)
+        response = client.post("/predict", json=invalid_payload, headers=headers)
         assert response.status_code == 422
         data = response.json()
         err_fields = [err["loc"][-1] for err in data["detail"]]
@@ -132,14 +143,16 @@ def test_predict_endpoint_wrong_data_type():
     wrong_type_payload["lag_1"] = "invalid_string_amount"
 
     with TestClient(app) as client:
-        response = client.post("/predict", json=wrong_type_payload)
+        headers = get_auth_headers(client)
+        response = client.post("/predict", json=wrong_type_payload, headers=headers)
         assert response.status_code == 422
 
 
 def test_predict_endpoint_empty_payload():
     """Verify that an empty payload {} is rejected with 422 Unprocessable Entity."""
     with TestClient(app) as client:
-        response = client.post("/predict", json={})
+        headers = get_auth_headers(client)
+        response = client.post("/predict", json={}, headers=headers)
         assert response.status_code == 422
 
 
@@ -190,12 +203,13 @@ def test_model_api_zero_drift_integration():
     test_rows = features_df.loc[features_df["date"] >= "2023-06-09"].head(5)
 
     with TestClient(app) as client:
+        headers = get_auth_headers(client)
         for _, row in test_rows.iterrows():
             payload = {
                 k: float(row[k]) if k in ["lag_1", "lag_2", "lag_3", "lag_7", "lag_14", "rolling_mean_7", "rolling_std_7", "rolling_mean_14", "rolling_cv_7"]
                 else int(row[k]) for k in cols
             }
-            res = client.post("/predict", json=payload)
+            res = client.post("/predict", json=payload, headers=headers)
             assert res.status_code == 200
             api_pred = res.json()["predicted_cash_demand_inr"]
 
@@ -213,8 +227,9 @@ def test_model_api_zero_drift_integration():
 def test_prediction_database_persistence_and_history():
     """Verify that predictions are automatically persisted and queryable via GET /history."""
     with TestClient(app) as client:
+        headers = get_auth_headers(client)
         # Make a forecast request
-        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD, headers=headers)
         assert pred_res.status_code == 200
         pred_data = pred_res.json()
         assert "prediction_id" in pred_data
@@ -222,7 +237,7 @@ def test_prediction_database_persistence_and_history():
         saved_id = pred_data["prediction_id"]
 
         # Retrieve history
-        hist_res = client.get("/history?limit=10")
+        hist_res = client.get("/history?limit=10", headers=headers)
         assert hist_res.status_code == 200
         history_list = hist_res.json()
         assert len(history_list) >= 1
@@ -238,8 +253,9 @@ def test_prediction_database_persistence_and_history():
 def test_forecast_history_reconciliation_workflow():
     """Verify end-to-end reconciliation: update actuals, compute residuals, and handle 404."""
     with TestClient(app) as client:
+        headers = get_auth_headers(client)
         # 1. Create a prediction record
-        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        pred_res = client.post("/predict", json=SAMPLE_VALID_PAYLOAD, headers=headers)
         assert pred_res.status_code == 200
         rec_id = pred_res.json()["prediction_id"]
 
@@ -247,7 +263,8 @@ def test_forecast_history_reconciliation_workflow():
         actual_amount = 16000000.0
         reconcile_res = client.post(
             f"/history/{rec_id}/reconcile",
-            json={"actual_demand_inr": actual_amount}
+            json={"actual_demand_inr": actual_amount},
+            headers=headers
         )
         assert reconcile_res.status_code == 200
         recon_data = reconcile_res.json()
@@ -260,7 +277,8 @@ def test_forecast_history_reconciliation_workflow():
         # 3. Test 404 for non-existent record
         bad_res = client.post(
             "/history/999999/reconcile",
-            json={"actual_demand_inr": actual_amount}
+            json={"actual_demand_inr": actual_amount},
+            headers=headers
         )
         assert bad_res.status_code == 404
 
@@ -381,6 +399,62 @@ def test_login_nonexistent_user_returns_401():
             json={"username": "unknown_intruder", "password": "SomePassword123"}
         )
         assert response.status_code == 401
+
+
+# ============================================================================
+# Phase 12 -- Stage 12.3: Route Protection & Role-Based Security Verification
+# ============================================================================
+
+def test_unauthenticated_predict_rejected_with_401():
+    """Verify that calling POST /predict without an Authorization header returns 401."""
+    with TestClient(app) as client:
+        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD)
+        assert response.status_code == 401
+        assert "Authentication token required" in response.json()["detail"]
+
+
+def test_auditor_predict_rejected_with_403():
+    """Verify that an Auditor token calling POST /predict is rejected with 403 Forbidden."""
+    with TestClient(app) as client:
+        auditor_headers = get_auth_headers(client, "auditor", "Auditor@123")
+        response = client.post("/predict", json=SAMPLE_VALID_PAYLOAD, headers=auditor_headers)
+        assert response.status_code == 403
+        assert "lacks permission" in response.json()["detail"]
+
+
+def test_auditor_can_view_history_200():
+    """Verify that an Auditor role CAN read historical audit logs via GET /history."""
+    with TestClient(app) as client:
+        auditor_headers = get_auth_headers(client, "auditor", "Auditor@123")
+        response = client.get("/history", headers=auditor_headers)
+        assert response.status_code == 200
+        assert isinstance(response.json(), list)
+
+
+def test_auditor_reconcile_rejected_with_403():
+    """Verify that an Auditor role is forbidden from reconciling post-day actuals."""
+    with TestClient(app) as client:
+        auditor_headers = get_auth_headers(client, "auditor", "Auditor@123")
+        response = client.post(
+            "/history/1/reconcile",
+            json={"actual_demand_inr": 15000000.0},
+            headers=auditor_headers
+        )
+        assert response.status_code == 403
+        assert "lacks permission" in response.json()["detail"]
+
+
+def test_auth_me_returns_profile():
+    """Verify that GET /auth/me returns the authenticated user identity and role."""
+    with TestClient(app) as client:
+        treasury_headers = get_auth_headers(client, "treasury", "Treasury@123")
+        response = client.get("/auth/me", headers=treasury_headers)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["username"] == "treasury"
+        assert data["role"] == "treasury_officer"
+        assert "Priya Singh" in data["full_name"]
+
 
 
 

@@ -25,7 +25,13 @@ from api.schemas import (
 )
 from api.database import engine, Base, get_db
 from api.models import ForecastRecord, User
-from api.auth import seed_demo_users, verify_password, create_access_token
+from api.auth import (
+    seed_demo_users,
+    verify_password,
+    create_access_token,
+    get_current_user,
+    require_role
+)
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "atm_cash_demand_pipeline.joblib")
 METADATA_PATH = os.path.join(os.path.dirname(__file__), "..", "models", "pipeline_metadata.json")
@@ -126,6 +132,16 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
     )
 
 
+@app.get("/auth/me", response_model=UserInfoResponse, tags=["Authentication"])
+def get_current_user_profile(current_user: User = Depends(get_current_user)):
+    """Retrieve profile and assigned operational role for the currently authenticated user."""
+    return UserInfoResponse(
+        username=current_user.username,
+        full_name=current_user.full_name,
+        role=current_user.role
+    )
+
+
 @app.get("/health", response_model=HealthResponse, tags=["Monitoring"])
 def health_check(db: Session = Depends(get_db)):
     """Health check endpoint for container orchestrators and monitoring probes."""
@@ -162,7 +178,11 @@ def get_model_metadata():
 
 
 @app.post("/predict", response_model=CashDemandPredictionResponse, tags=["Forecasting"])
-def predict_cash_demand(request: CashDemandPredictionRequest, db: Session = Depends(get_db)):
+def predict_cash_demand(
+    request: CashDemandPredictionRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["treasury_officer", "admin"]))
+):
     """
     Generate daily ATM cash demand forecast, cassette replenishment recommendations,
     and persist the prediction into the relational audit database.
@@ -229,7 +249,8 @@ def predict_cash_demand(request: CashDemandPredictionRequest, db: Session = Depe
 def get_forecast_history(
     limit: int = Query(50, ge=1, le=500, description="Maximum number of historical records to retrieve"),
     skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     """
     Retrieve historical prediction audit logs chronologically ordered (most recent first).
@@ -264,7 +285,8 @@ def get_forecast_history(
 def reconcile_actual_demand(
     record_id: int,
     request: ReconciliationRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["treasury_officer", "admin"]))
 ):
     """
     Reconcile actual end-of-day cash withdrawals against a previously recorded forecast.
