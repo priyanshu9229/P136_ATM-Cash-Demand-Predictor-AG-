@@ -1,0 +1,64 @@
+# ==============================================================================
+# HCL Tech College Project P136: ATM Cash Demand Predictor
+# Multi-Container Application Orchestration (docker-compose.yml)
+# Services: FastAPI Inference Backend + Nginx-React Dashboard
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  # ----------------------------------------------------------------------------
+  # FastAPI ML Inference & SQLite Database Service
+  # ----------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: atm-predictor-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app
+      - DATABASE_URL=sqlite:////app/data/atm_predictor.db
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-atm-production-jwt-secret-key-hcl-p136}
+      - JWT_ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=480
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost
+    volumes:
+      - atm-db-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - atm-network
+
+  # ----------------------------------------------------------------------------
+  # React Single Page Application served via Nginx Reverse Proxy
+  # ----------------------------------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: atm-predictor-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - atm-network
+
+volumes:
+  # Persistent volume for SQLite database and forecast logs
+  atm-db-data:
+    driver: local
+
+networks:
+  # Isolated bridge network for internal inter-container communication
+  atm-network:
+    driver: bridge

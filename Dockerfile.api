@@ -1,0 +1,46 @@
+# ==============================================================================
+# HCL Tech College Project P136: ATM Cash Demand Predictor
+# Component: FastAPI ML Inference Backend (Dockerfile.api)
+# Base Image: Python 3.11 Slim (Debian Bookworm)
+# ==============================================================================
+
+FROM python:3.11-slim
+
+# Set environment flags:
+# - PYTHONDONTWRITEBYTECODE: Disables writing .pyc files to disk
+# - PYTHONUNBUFFERED: Flushes stdout/stderr immediately for real-time logs
+# - PYTHONPATH: Ensures imports from the root /app directory resolve cleanly
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+# Set container working directory
+WORKDIR /app
+
+# Copy dependency specifications first to leverage Docker layer caching
+COPY requirements.txt .
+
+# Install production Python packages without pip caching to minimize image size
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the serialized ML pipeline models, backend source code, and configuration
+COPY models/ ./models/
+COPY api/ ./api/
+COPY config/ ./config/
+
+# Create a dedicated non-root application user for enterprise security best practices
+RUN useradd -m -u 1000 appuser && \
+    chown -R appuser:appuser /app
+
+# Switch to non-root execution
+USER appuser
+
+# Expose FastAPI listening port
+EXPOSE 8000
+
+# Health check probe against the native /health endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+# Launch production Uvicorn server bound to all network interfaces inside the container
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

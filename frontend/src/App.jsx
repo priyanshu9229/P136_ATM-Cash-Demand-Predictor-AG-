@@ -4,7 +4,8 @@ import CassetteVisualizer from './components/CassetteVisualizer.jsx'
 import HistoryTable from './components/HistoryTable.jsx'
 import LoginModal from './components/LoginModal.jsx'
 
-const API_BASE_URL = 'http://localhost:8000'
+// Use environment-configured API base URL or fall back to local development server
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
 export default function App() {
   const [apiHealth, setApiHealth] = useState({
