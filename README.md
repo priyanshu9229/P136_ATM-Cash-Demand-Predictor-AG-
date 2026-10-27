@@ -135,9 +135,23 @@ Documentation & Presentation
   * Stage 12.4 — React Frontend Authentication & Login Modal
   * Stage 12.5 — End-to-End Security Verification & Wrap-up
 
+* Phase 13 — Deployment & Containerization (Stages 13.1–13.4)
+  * Stage 13.1 — Docker Containerization (Dockerfile.api, Dockerfile.frontend, docker-compose)
+  * Stage 13.2 — Production Environment Management (.env.example & secrets isolation)
+  * Stage 13.3 — AWS Cloud Architecture (ECS Fargate / App Runner & RDS PostgreSQL)
+  * Stage 13.4 — Multi-Container Verification & Persistent Storage
+
+* Phase 14 — Professionalization & Submission (Stages 14.1–14.6)
+  * Stage 14.1 — Automated Test Suite & Coverage (24 verified tests)
+  * Stage 14.2 — System Architecture & Data Lineage Documentation
+  * Stage 14.3 — Production Repository Polish & Dockerization
+  * Stage 14.4 — Comprehensive College Project Report
+  * Stage 14.5 — Final Presentation Slide Deck (PPT & Script)
+  * Stage 14.6 — Viva Examination & Technical Defense Guide
+
 ### Current Stage
 
-* Phase 12 Complete (Awaiting user permission to begin Phase 13 — Docker Containerization)
+* **All Phases (0 to 14) Complete & Verified** — Project submission-ready for October 31, 2026.
 
 ## Dataset
 
@@ -247,6 +261,10 @@ P136_ATM_Cash_Demand_Predictor/
 │   └── processed/
 │       └── cleaned dataset
 │
+├── docs/
+│   ├── data_lineage.md
+│   └── deployment_architecture.md
+│
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
@@ -257,6 +275,7 @@ P136_ATM_Cash_Demand_Predictor/
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
+│   ├── nginx.conf
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
@@ -283,14 +302,33 @@ P136_ATM_Cash_Demand_Predictor/
 ├── tests/
 │   └── test_api_endpoints.py
 │
+├── .dockerignore
+├── .env.example
 ├── .gitignore
+├── Dockerfile.api
+├── Dockerfile.frontend
+├── docker-compose.yml
 ├── README.md
 └── requirements.txt
 ```
 
 ## Running the Application
 
-### 1. Start FastAPI Backend Service
+### Option A: One-Command Docker Multi-Container Launch (Recommended)
+```bash
+# Build and spin up FastAPI backend and React frontend
+docker compose up --build -d
+
+# Check running service status
+docker compose ps
+```
+- **React Banking Dashboard:** `http://localhost:3000`
+- **FastAPI Backend Documentation:** `http://localhost:8000/docs`
+- **Container Health Probe:** `http://localhost:8000/health`
+
+### Option B: Local Development Execution
+
+#### 1. Start FastAPI Backend Service
 ```powershell
 # Set Python path and start ASGI production server
 $env:PYTHONPATH="."
@@ -301,7 +339,7 @@ $env:PYTHONPATH="."
 - Forecast Prediction Endpoint: `POST http://localhost:8000/predict`
 - Historical Audit Log Endpoint: `GET http://localhost:8000/history`
 
-### 2. Start React Treasury Dashboard
+#### 2. Start React Treasury Dashboard
 ```powershell
 # Launch frontend development server
 npm --prefix frontend run dev
