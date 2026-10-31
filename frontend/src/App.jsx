@@ -3,8 +3,8 @@ import PredictionForm from './components/PredictionForm.jsx'
 import CassetteVisualizer from './components/CassetteVisualizer.jsx'
 import HistoryTable from './components/HistoryTable.jsx'
 import LoginModal from './components/LoginModal.jsx'
+import { Landmark, SlidersHorizontal, FileSpreadsheet, LogOut, AlertCircle, ShieldCheck } from 'lucide-react'
 
-// Use environment-configured API base URL or fall back to local development server
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
 export default function App() {
@@ -63,7 +63,7 @@ export default function App() {
       if (res.status === 401) { handleLogout(); throw new Error('Session expired. Please sign in again.') }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        throw new Error(err.detail || `Prediction failed (${res.status})`)
+        throw new Error(err.detail || `Indent calculation failed (${res.status})`)
       }
       setPrediction(await res.json())
     } catch (err) {
@@ -77,66 +77,107 @@ export default function App() {
   const statusOk = apiHealth.status === 'healthy'
 
   return (
-    <div>
+    <div className="app-shell">
       {showLogin && <LoginModal onLoginSuccess={handleLogin} />}
 
-      <header className="app-header">
-        <div className="header-content">
-          <div className="header-branding">
-            <div className="header-logo">🏦</div>
+      {/* Top Corporate Banking Header */}
+      <header className="app-topbar">
+        <div className="topbar-container">
+          <div className="topbar-left">
+            <div className="brand-icon-box">
+              <Landmark size={22} color="#ffffff" />
+            </div>
             <div>
-              <h1 className="header-title">Cash Operations Portal</h1>
-              <p className="header-subtitle">ATM Replenishment Forecasting & Indent Management</p>
+              <div className="brand-title">RESERVE BANK & CASH LOGISTICS</div>
+              <div className="brand-subtitle">ATM Replenishment & Indent Management Portal</div>
             </div>
           </div>
 
-          <div className="header-right">
-            {currentUser && (
-              <div className="user-pill">
-                <div>
-                  <div className="user-name">{currentUser.full_name}</div>
-                  <div className="user-role">{roleName}</div>
-                </div>
-                <button onClick={handleLogout} className="btn btn-outline btn-sm">Sign Out</button>
-              </div>
-            )}
+          <div className="topbar-right">
+            {/* Live Operational Status */}
             <div className={`status-pill ${statusOk ? 'online' : 'offline'}`}>
               <span className="status-dot" />
-              {statusOk ? 'Systems Online' : apiHealth.status === 'checking' ? 'Connecting...' : 'Offline'}
+              <span>{statusOk ? 'Core Services Operational' : 'Connecting to Core...'}</span>
             </div>
+
+            {/* User profile */}
+            {currentUser && (
+              <div className="user-profile-menu">
+                <div className="user-avatar-initial">
+                  {currentUser.full_name?.charAt(0) || 'U'}
+                </div>
+                <div className="user-meta-text">
+                  <div className="user-full-name">{currentUser.full_name}</div>
+                  <div className="user-role-badge">{roleName}</div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="btn btn-icon-ghost"
+                  title="Sign Out of Session"
+                >
+                  <LogOut size={16} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="container">
-        {/* Navigation */}
-        <nav className="tab-nav">
-          <button className={`tab-btn ${activeTab === 'forecast' ? 'active' : ''}`}
-            onClick={() => setActiveTab('forecast')}>
-            Cash Indent & Forecast
-          </button>
-          <button className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
-            onClick={() => setActiveTab('history')}>
-            Audit Log & Reconciliation
-          </button>
-        </nav>
+      {/* Navigation Sub-bar */}
+      <div className="app-subbar">
+        <div className="subbar-container">
+          <nav className="tab-pill-nav">
+            <button
+              className={`tab-pill-btn ${activeTab === 'forecast' ? 'active' : ''}`}
+              onClick={() => setActiveTab('forecast')}
+            >
+              <SlidersHorizontal size={15} />
+              <span>Cash Indent & Dispatch</span>
+            </button>
 
-        {/* Error */}
+            <button
+              className={`tab-pill-btn ${activeTab === 'history' ? 'active' : ''}`}
+              onClick={() => setActiveTab('history')}
+            >
+              <FileSpreadsheet size={15} />
+              <span>Audit Log & Reconciliation</span>
+            </button>
+          </nav>
+
+          <div className="subbar-cluster-tag">
+            <ShieldCheck size={14} className="text-emerald" />
+            <span>Node: Connaught Place Central Hub #104 • Currency: INR (₹)</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Fluid Workspace */}
+      <main className="main-viewport">
+        {/* Error notification */}
         {errorMsg && (
-          <div className="notice notice-danger" style={{ marginBottom: 20 }}>
-            <span><strong>Error:</strong> {errorMsg}</span>
-            <button onClick={() => setErrorMsg(null)} className="notice-close">✕</button>
+          <div className="notice-banner danger" style={{ marginBottom: 20 }}>
+            <AlertCircle size={18} />
+            <div className="notice-content">
+              <strong>Operational Alert:</strong> {errorMsg}
+            </div>
+            <button onClick={() => setErrorMsg(null)} className="notice-close-btn">✕</button>
           </div>
         )}
 
-        {/* Content */}
+        {/* Tab Views */}
         {activeTab === 'forecast' ? (
-          <div className="dashboard-grid">
-            <PredictionForm onSubmit={handleForecast} isSubmitting={isSubmitting} userRole={currentUser?.role} />
+          <div className="operational-workspace-grid">
+            <PredictionForm
+              onSubmit={handleForecast}
+              isSubmitting={isSubmitting}
+              userRole={currentUser?.role}
+            />
             <CassetteVisualizer prediction={prediction} />
           </div>
         ) : (
-          <HistoryTable token={authToken} userRole={currentUser?.role} />
+          <div className="card enterprise-table-card">
+            <HistoryTable token={authToken} userRole={currentUser?.role} />
+          </div>
         )}
       </main>
     </div>

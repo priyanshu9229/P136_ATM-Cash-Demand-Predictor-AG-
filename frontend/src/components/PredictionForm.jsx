@@ -1,14 +1,12 @@
 import React, { useState } from 'react'
+import { Building2, TrendingUp, Sparkles, AlertCircle, ArrowUpRight, ArrowDownRight, RotateCcw } from 'lucide-react'
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-// Scenarios modeled after real operational conditions observed in the test dataset
 const SCENARIOS = {
   standard_weekday: {
-    label: 'Normal Weekday',
-    icon: '📋',
-    desc: 'Typical mid-month Wednesday — moderate footfall, no special events',
+    id: 'standard_weekday',
+    name: 'Normal Weekday',
+    desc: 'Moderate mid-week business velocity, standard branch footfall',
+    baseDemandLakhs: 147.50,
     values: {
       day: 14, month: 6, day_of_week: 2, is_weekend: 0,
       is_month_start: 0, is_month_end: 0, is_salary_day: 0,
@@ -19,11 +17,12 @@ const SCENARIOS = {
     }
   },
   salary_surge: {
-    label: 'Salary Day Peak',
-    icon: '💰',
-    desc: '1st of month — corporate payrolls credited, heavy withdrawal surge expected',
+    id: 'salary_surge',
+    name: 'Corporate Payday Surge',
+    desc: 'Days 1-5 monthly payroll credits, heavy withdrawal demand',
+    baseDemandLakhs: 185.00,
     values: {
-      day: 1, month: 7, day_of_week: 5, is_weekend: 1,
+      day: 1, month: 7, day_of_week: 4, is_weekend: 0,
       is_month_start: 1, is_month_end: 0, is_salary_day: 1,
       lag_1: 18500000, lag_2: 17200000, lag_3: 16800000,
       lag_7: 21400000, lag_14: 19500000,
@@ -32,9 +31,10 @@ const SCENARIOS = {
     }
   },
   weekend_rush: {
-    label: 'Weekend Surge',
-    icon: '🛒',
-    desc: 'Saturday — retail shopping and entertainment zones drive higher demand',
+    id: 'weekend_rush',
+    name: 'Weekend Shopping Surge',
+    desc: 'Saturday / Sunday retail, dining, and commercial hub traffic',
+    baseDemandLakhs: 164.69,
     values: {
       day: 10, month: 6, day_of_week: 5, is_weekend: 1,
       is_month_start: 0, is_month_end: 0, is_salary_day: 0,
@@ -46,37 +46,67 @@ const SCENARIOS = {
   }
 }
 
-// Format raw INR to readable lakhs
 function toLakhs(val) {
   return (val / 1e5).toFixed(2)
 }
 
 export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
-  const [formData, setFormData] = useState(SCENARIOS.weekend_rush.values)
-  const [activeScenario, setActiveScenario] = useState('weekend_rush')
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [activeScenario, setActiveScenario] = useState('standard_weekday')
+  const [formData, setFormData] = useState(SCENARIOS.standard_weekday.values)
+  const [selectedCluster, setSelectedCluster] = useState('IND-DEL-104')
+  
+  // Default target date for native HTML5 date input
+  const todayStr = '2026-11-01'
+  const [dateInput, setDateInput] = useState(todayStr)
 
-  const applyScenario = (key) => {
-    setActiveScenario(key)
-    setFormData(SCENARIOS[key].values)
-  }
+  const handleDateChange = (e) => {
+    const val = e.target.value
+    setDateInput(val)
+    if (!val) return
 
-  const handleChange = (e) => {
-    const { name, value, type } = e.target
-    const v = type === 'number' ? parseFloat(value) || 0 : parseInt(value)
-    const updated = { ...formData, [name]: v }
+    const d = new Date(val)
+    const day = d.getDate()
+    const month = d.getMonth() + 1
+    const dayOfWeek = (d.getDay() + 6) % 7 // Convert Sun=0..Sat=6 to Mon=0..Sun=6
+    const isWeekend = dayOfWeek >= 5 ? 1 : 0
+    const isSalary = day <= 5 ? 1 : 0
+    const isMonthStart = day <= 5 ? 1 : 0
+    const isMonthEnd = day >= 28 ? 1 : 0
 
-    if (name === 'day') {
-      const d = parseInt(v) || 1
-      updated.is_month_start = d <= 5 ? 1 : 0
-      updated.is_month_end = d >= 28 ? 1 : 0
-      updated.is_salary_day = d <= 5 ? 1 : 0
-    } else if (name === 'day_of_week') {
-      updated.is_weekend = parseInt(v) >= 5 ? 1 : 0
+    const updated = {
+      ...formData,
+      day,
+      month,
+      day_of_week: dayOfWeek,
+      is_weekend: isWeekend,
+      is_salary_day: isSalary,
+      is_month_start: isMonthStart,
+      is_month_end: isMonthEnd
     }
 
     setFormData(updated)
-    setActiveScenario('')
+  }
+
+  const applyScenario = (key) => {
+    setActiveScenario(key)
+    const s = SCENARIOS[key]
+    setFormData({ ...s.values })
+  }
+
+  const adjustYesterdayCash = (deltaLakhs) => {
+    const currentInr = formData.lag_1
+    const newInr = Math.max(1000000, currentInr + deltaLakhs * 100000)
+    const ratio = newInr / currentInr
+
+    const updated = {
+      ...formData,
+      lag_1: newInr,
+      lag_2: Math.round(formData.lag_2 * ratio),
+      lag_3: Math.round(formData.lag_3 * ratio),
+      rolling_mean_7: Math.round(formData.rolling_mean_7 * ratio),
+      rolling_std_7: Math.round(formData.rolling_std_7 * Math.sqrt(ratio))
+    }
+    setFormData(updated)
   }
 
   const handleSubmit = (e) => {
@@ -87,138 +117,186 @@ export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
   const isAuditor = userRole === 'auditor'
 
   return (
-    <div className="card">
-      <h2 className="card-title">Cash Indent Planner</h2>
-      <p className="card-desc">
-        Select the operating scenario for tomorrow's replenishment planning, or adjust parameters manually.
-      </p>
-
-      {/* Scenario selector */}
-      <div className="scenario-strip">
-        {Object.entries(SCENARIOS).map(([key, s]) => (
-          <button
-            key={key}
-            type="button"
-            className={`scenario-card ${activeScenario === key ? 'active' : ''}`}
-            onClick={() => applyScenario(key)}
-          >
-            <span className="scenario-icon">{s.icon}</span>
-            <span className="scenario-label">{s.label}</span>
-            <span className="scenario-desc">{s.desc}</span>
-          </button>
-        ))}
+    <div className="card enterprise-form-card">
+      <div className="form-card-header">
+        <div>
+          <h2 className="card-title">Replenishment Indent Configuration</h2>
+          <p className="card-desc">Configure cash parameters for tomorrow's armored carrier dispatch</p>
+        </div>
+        <span className="badge badge-neutral font-mono">{selectedCluster}</span>
       </div>
 
       <form onSubmit={handleSubmit}>
-        {/* Calendar parameters */}
-        <div className="section-header">Target Day Configuration</div>
-        <div className="form-grid">
-          <div className="form-group">
-            <label className="form-label">Day of Month</label>
-            <input type="number" className="form-input" name="day"
-              min="1" max="31" value={formData.day} onChange={handleChange} required />
+        {/* Section 1: Location & Target Date */}
+        <div className="form-section">
+          <div className="form-section-title">
+            <Building2 size={16} />
+            <span>Target Location & Date</span>
           </div>
-          <div className="form-group">
-            <label className="form-label">Month</label>
-            <select className="form-select" name="month" value={formData.month} onChange={handleChange}>
-              {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
-            </select>
-          </div>
-          <div className="form-group">
-            <label className="form-label">Day of Week</label>
-            <select className="form-select" name="day_of_week" value={formData.day_of_week} onChange={handleChange}>
-              {DAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
-            </select>
-          </div>
-          <div className="form-group">
-            <label className="form-label">Salary Disbursal Day?</label>
-            <select className="form-select" name="is_salary_day" value={formData.is_salary_day} onChange={handleChange}>
-              <option value="0">No</option>
-              <option value="1">Yes — Expect peak demand</option>
-            </select>
-          </div>
-        </div>
 
-        {/* Recent operating history — displayed in human terms */}
-        <div className="section-header" style={{ marginTop: 20 }}>Recent Operating History</div>
-        <div className="history-summary">
-          <div className="history-row">
-            <span className="history-label">Yesterday's dispensed cash</span>
-            <span className="history-value">₹{toLakhs(formData.lag_1)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">2 days ago</span>
-            <span className="history-value">₹{toLakhs(formData.lag_2)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">3 days ago</span>
-            <span className="history-value">₹{toLakhs(formData.lag_3)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">Same day last week</span>
-            <span className="history-value bold">₹{toLakhs(formData.lag_7)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">Same day 2 weeks ago</span>
-            <span className="history-value">₹{toLakhs(formData.lag_14)} L</span>
-          </div>
-          <div className="history-divider" />
-          <div className="history-row">
-            <span className="history-label">7-day average demand</span>
-            <span className="history-value">₹{toLakhs(formData.rolling_mean_7)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">7-day volatility (std dev)</span>
-            <span className="history-value">₹{toLakhs(formData.rolling_std_7)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">14-day average demand</span>
-            <span className="history-value">₹{toLakhs(formData.rolling_mean_14)} L</span>
-          </div>
-          <div className="history-row">
-            <span className="history-label">Demand variability (CV)</span>
-            <span className="history-value">{(formData.rolling_cv_7 * 100).toFixed(1)}%</span>
-          </div>
-        </div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">ATM Cluster / Hub</label>
+              <select
+                className="form-select"
+                value={selectedCluster}
+                onChange={(e) => setSelectedCluster(e.target.value)}
+              >
+                <option value="IND-DEL-104">Cluster IND-DEL-104 (Connaught Place Hub)</option>
+                <option value="IND-GUR-208">Cluster IND-GUR-208 (Cyber City Hub)</option>
+                <option value="IND-NOI-315">Cluster IND-NOI-315 (Sector 18 Hub)</option>
+              </select>
+            </div>
 
-        {/* Collapsible advanced editor for viva examiners */}
-        <button
-          type="button"
-          className="toggle-advanced"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-        >
-          {showAdvanced ? '▾ Hide' : '▸ Show'} Pipeline Feature Editor (for technical review)
-        </button>
-
-        {showAdvanced && (
-          <div className="advanced-panel">
-            <p className="advanced-note">
-              These are the 16 features sent to the Random Forest pipeline. The values above are auto-mapped here.
-              Adjust directly only if you need to test specific edge cases.
-            </p>
-            <div className="form-grid">
-              {Object.entries(formData).map(([key, val]) => (
-                <div className="form-group" key={key}>
-                  <label className="form-label mono">{key}</label>
-                  <input type="number" className="form-input mono"
-                    name={key} step={key.includes('cv') ? 0.001 : 1}
-                    value={val} onChange={handleChange} />
-                </div>
-              ))}
+            <div className="form-group">
+              <label className="form-label">Replenishment Date</label>
+              <input
+                type="date"
+                className="form-input font-mono"
+                value={dateInput}
+                onChange={handleDateChange}
+                required
+              />
             </div>
           </div>
-        )}
 
-        {/* Auditor restriction notice */}
+          {/* Dynamic contextual calendar tags */}
+          <div className="calendar-status-strip">
+            {formData.is_salary_day === 1 ? (
+              <span className="tag tag-emerald">
+                <span className="tag-dot" /> Payday Cycle Surge Active (Days 1–5)
+              </span>
+            ) : formData.is_weekend === 1 ? (
+              <span className="tag tag-blue">
+                <span className="tag-dot" /> Weekend Footfall Spike Expected
+              </span>
+            ) : (
+              <span className="tag tag-slate">
+                <span className="tag-dot" /> Standard Midweek Operating Velocity
+              </span>
+            )}
+            <span className="text-xs text-muted font-mono">
+              Month: {formData.month} | Day: {formData.day} | Dow: {formData.day_of_week}
+            </span>
+          </div>
+        </div>
+
+        {/* Section 2: Operating Demand Velocity Presets */}
+        <div className="form-section">
+          <div className="form-section-title">
+            <TrendingUp size={16} />
+            <span>Demand Velocity Preset</span>
+          </div>
+
+          <div className="scenario-selector-grid">
+            {Object.entries(SCENARIOS).map(([key, s]) => {
+              const active = activeScenario === key
+              return (
+                <div
+                  key={key}
+                  className={`scenario-tile ${active ? 'active' : ''}`}
+                  onClick={() => applyScenario(key)}
+                >
+                  <div className="scenario-tile-top">
+                    <span className="scenario-tile-name">{s.name}</span>
+                    <span className="scenario-tile-val font-mono">₹{s.baseDemandLakhs} L</span>
+                  </div>
+                  <p className="scenario-tile-desc">{s.desc}</p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Section 3: Recent Operating Velocity (Yesterday's Demand) */}
+        <div className="form-section">
+          <div className="form-section-title">
+            <Sparkles size={16} />
+            <span>Recent Operating Velocity (Yesterday's Demand)</span>
+          </div>
+
+          <div className="cash-velocity-box">
+            <div className="velocity-input-row">
+              <div>
+                <div className="velocity-label">Yesterday's Dispensed Amount</div>
+                <div className="velocity-main-val font-mono">
+                  ₹{toLakhs(formData.lag_1)} <span className="text-sm font-sans font-normal text-muted">Lakhs</span>
+                </div>
+                <div className="text-xs text-muted font-mono">₹{formData.lag_1.toLocaleString('en-IN')}</div>
+              </div>
+
+              <div className="velocity-adjust-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => adjustYesterdayCash(-10)}
+                  title="Decrease baseline by 10 Lakhs"
+                >
+                  <ArrowDownRight size={13} /> -10L
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => adjustYesterdayCash(10)}
+                  title="Increase baseline by 10 Lakhs"
+                >
+                  <ArrowUpRight size={13} /> +10L
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => applyScenario(activeScenario)}
+                  title="Reset to scenario default"
+                >
+                  <RotateCcw size={12} /> Reset
+                </button>
+              </div>
+            </div>
+
+            {/* Derived indicators */}
+            <div className="derived-metrics-grid">
+              <div className="derived-item">
+                <span className="derived-label">7-Day Moving Avg</span>
+                <span className="derived-val font-mono">₹{toLakhs(formData.rolling_mean_7)} L</span>
+              </div>
+              <div className="derived-item">
+                <span className="derived-label">7-Day Volatility</span>
+                <span className="derived-val font-mono">₹{toLakhs(formData.rolling_std_7)} L</span>
+              </div>
+              <div className="derived-item">
+                <span className="derived-label">Variability (CV)</span>
+                <span className="derived-val font-mono">{(formData.rolling_cv_7 * 100).toFixed(1)}%</span>
+              </div>
+              <div className="derived-item">
+                <span className="derived-label">Previous Week (Lag-7)</span>
+                <span className="derived-val font-mono">₹{toLakhs(formData.lag_7)} L</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Auditor restriction banner */}
         {isAuditor && (
-          <div className="notice notice-warning" style={{ marginTop: 16 }}>
-            <strong>Read-Only Access:</strong> Your auditor role can view history but cannot execute forecasts. Switch to a Treasury Officer account.
+          <div className="notice-banner warning" style={{ marginBottom: 16 }}>
+            <AlertCircle size={16} />
+            <span><strong>Read-Only Mode:</strong> Auditor accounts are restricted from dispatching replenishment indents. Sign in as a Treasury Officer.</span>
           </div>
         )}
 
-        <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 20 }}
-          disabled={isSubmitting || isAuditor}>
-          {isSubmitting ? 'Computing forecast...' : isAuditor ? 'Forecasting restricted' : 'Generate Cash Indent'}
+        {/* Primary Action Button */}
+        <button
+          type="submit"
+          className="btn btn-primary btn-full submit-btn-large"
+          disabled={isSubmitting || isAuditor}
+        >
+          {isSubmitting ? (
+            <span>Calculating Indent & Cassette Allocation...</span>
+          ) : (
+            <>
+              <TrendingUp size={18} />
+              <span>Generate Replenishment Indent</span>
+            </>
+          )}
         </button>
       </form>
     </div>
