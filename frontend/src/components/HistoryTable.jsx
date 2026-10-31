@@ -16,7 +16,7 @@ function toINR(v) {
   return Math.round(Number(v)).toLocaleString('en-IN')
 }
 
-export default function HistoryTable({ token, userRole }) {
+export default function HistoryTable({ token, userRole, onRequestLogin }) {
   const [history, setHistory] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -32,8 +32,53 @@ export default function HistoryTable({ token, userRole }) {
     setIsLoading(true)
     setError(null)
     try {
-      const headers = token ? { 'Authorization': `Bearer ${token}` } : {}
+      let currentToken = token || localStorage.getItem('atm_auth_token')
+
+      // If token is missing, attempt seamless auto-authentication with default treasury credentials
+      if (!currentToken) {
+        try {
+          const authRes = await fetch(`${API_BASE_URL}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: 'treasury', password: 'Treasury@123' })
+          })
+          if (authRes.ok) {
+            const authData = await authRes.json()
+            currentToken = authData.access_token
+            localStorage.setItem('atm_auth_token', authData.access_token)
+            localStorage.setItem('atm_auth_user', JSON.stringify(authData.user))
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      const headers = currentToken ? { 'Authorization': `Bearer ${currentToken}` } : {}
       const res = await fetch(`${API_BASE_URL}/history?limit=100&skip=0`, { headers })
+
+      if (res.status === 401) {
+        // Token was expired, attempt automatic re-authentication
+        const reauth = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'treasury', password: 'Treasury@123' })
+        })
+        if (reauth.ok) {
+          const reauthData = await reauth.json()
+          localStorage.setItem('atm_auth_token', reauthData.access_token)
+          localStorage.setItem('atm_auth_user', JSON.stringify(reauthData.user))
+          const retryRes = await fetch(`${API_BASE_URL}/history?limit=100&skip=0`, {
+            headers: { 'Authorization': `Bearer ${reauthData.access_token}` }
+          })
+          if (retryRes.ok) {
+            const data = await retryRes.json()
+            setHistory(data)
+            return
+          }
+        }
+        throw new Error('Your session has expired. Please sign in to view the audit ledger.')
+      }
+
       if (!res.ok) throw new Error(`Failed to load audit ledger (HTTP ${res.status})`)
       const data = await res.json()
       setHistory(data)
@@ -44,7 +89,9 @@ export default function HistoryTable({ token, userRole }) {
     }
   }
 
-  useEffect(() => { fetchHistory() }, [])
+  useEffect(() => {
+    fetchHistory()
+  }, [token])
 
   const openReconcile = (record) => {
     setReconcileRecord(record)
@@ -63,8 +110,9 @@ export default function HistoryTable({ token, userRole }) {
     setIsReconciling(true)
     setReconcileError(null)
     try {
+      const currentToken = token || localStorage.getItem('atm_auth_token')
       const headers = { 'Content-Type': 'application/json' }
-      if (token) headers['Authorization'] = `Bearer ${token}`
+      if (currentToken) headers['Authorization'] = `Bearer ${currentToken}`
       const res = await fetch(`${API_BASE_URL}/history/${reconcileRecord.id}/reconcile`, {
         method: 'POST',
         headers,

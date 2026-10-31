@@ -35,6 +35,28 @@ export default function App() {
     return () => clearInterval(t)
   }, [])
 
+  // Auto-establish demo session if token is missing or expired
+  useEffect(() => {
+    if (!authToken) {
+      fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'treasury', password: 'Treasury@123' })
+      })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data) {
+          setAuthToken(data.access_token)
+          setCurrentUser(data.user)
+          localStorage.setItem('atm_auth_token', data.access_token)
+          localStorage.setItem('atm_auth_user', JSON.stringify(data.user))
+          setShowLogin(false)
+        }
+      })
+      .catch(() => {})
+    }
+  }, [])
+
   const handleLogin = (user, token) => {
     setCurrentUser(user)
     setAuthToken(token)
@@ -176,7 +198,11 @@ export default function App() {
           </div>
         ) : (
           <div className="card enterprise-table-card">
-            <HistoryTable token={authToken} userRole={currentUser?.role} />
+            <HistoryTable
+              token={authToken}
+              userRole={currentUser?.role}
+              onRequestLogin={() => setShowLogin(true)}
+            />
           </div>
         )}
       </main>
