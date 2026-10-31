@@ -95,7 +95,10 @@ export default function HistoryTable({ token, userRole, onRequestLogin }) {
 
   const openReconcile = (record) => {
     setReconcileRecord(record)
-    setActualInput(record.actual_demand_inr ? record.actual_demand_inr.toString() : record.predicted_demand_inr.toString())
+    const initialAmount = record.actual_demand_inr !== null
+      ? Math.round(record.actual_demand_inr)
+      : Math.round(record.predicted_demand_inr)
+    setActualInput(initialAmount.toString())
     setReconcileError(null)
   }
 
@@ -440,7 +443,7 @@ export default function HistoryTable({ token, userRole, onRequestLogin }) {
                 <input
                   type="number"
                   className="form-input font-mono"
-                  step="100"
+                  step="any"
                   min="0"
                   value={actualInput}
                   onChange={e => setActualInput(e.target.value)}
