@@ -46,19 +46,89 @@ const SCENARIOS = {
   }
 }
 
+// Deterministic historical cash simulation based on calendar date
+function calculateDynamicPastFeatures(day, month, dayOfWeek) {
+  // 1. Payday multiplier (sharp surge on days 1-5, month-end preparation, mid-month baseline)
+  let paydayFactor = 1.0
+  if (day <= 3) paydayFactor = 1.28
+  else if (day <= 5) paydayFactor = 1.18
+  else if (day >= 28) paydayFactor = 1.07
+  else if (day >= 12 && day <= 18) paydayFactor = 0.94
+
+  // 2. Day-of-week factor: 0=Mon, 1=Tue, 2=Wed, 3=Thu, 4=Fri, 5=Sat, 6=Sun
+  const dowFactors = [0.93, 0.96, 0.98, 1.02, 1.12, 1.18, 1.08]
+  const dowFactor = dowFactors[dayOfWeek] || 1.0
+
+  // 3. Month seasonality (Festival/Summer cycles)
+  const monthFactors = [1.02, 0.98, 1.05, 0.97, 1.01, 1.04, 1.02, 1.01, 1.04, 1.12, 1.15, 1.09]
+  const monthFactor = monthFactors[(month - 1) % 12] || 1.0
+
+  const baseInr = 14500000 // 145 Lakhs baseline
+
+  // Yesterday's previous day-of-week
+  const prevDow = (dayOfWeek + 6) % 7
+  const prevDowFactor = dowFactors[prevDow] || 1.0
+  const yesterdayInr = Math.round(baseInr * paydayFactor * prevDowFactor * monthFactor + ((day * 739) % 250000))
+
+  // 7-day average demand
+  const mean7Inr = Math.round(baseInr * paydayFactor * monthFactor * 1.02 + ((month * 1111) % 150000))
+
+  // 7-day volatility (higher during salary days)
+  const volatilityInr = Math.round(mean7Inr * (day <= 5 ? 0.168 : 0.118) + ((day * 313) % 80000))
+
+  // Same day previous week (lag 7)
+  const lag7Inr = Math.round(baseInr * dowFactor * (day > 7 ? paydayFactor : 1.0) * monthFactor + ((day * 491) % 300000))
+
+  const lag2Inr = Math.round(yesterdayInr * 0.97)
+  const lag3Inr = Math.round(yesterdayInr * 0.95)
+  const lag14Inr = Math.round(lag7Inr * 0.98)
+  const mean14Inr = Math.round(mean7Inr * 0.99)
+  const cv7 = parseFloat((volatilityInr / mean7Inr).toFixed(3))
+
+  return {
+    lag_1: yesterdayInr,
+    lag_2: lag2Inr,
+    lag_3: lag3Inr,
+    lag_7: lag7Inr,
+    lag_14: lag14Inr,
+    rolling_mean_7: mean7Inr,
+    rolling_std_7: volatilityInr,
+    rolling_mean_14: mean14Inr,
+    rolling_cv_7: cv7
+  }
+}
+
 function toLakhs(val) {
   return (val / 1e5).toFixed(2)
 }
 
 export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
-  const [activeScenario, setActiveScenario] = useState('standard_weekday')
-  const [formData, setFormData] = useState(SCENARIOS.standard_weekday.values)
+  const [activeScenario, setActiveScenario] = useState('salary_surge')
   const [selectedCluster, setSelectedCluster] = useState('IND-DEL-104')
   
-  // Default target date for native HTML5 date input
-  const todayStr = '2026-11-01'
-  const [dateInput, setDateInput] = useState(todayStr)
+  // Default target date: 2026-11-01 (Payday, Sunday)
+  const [dateInput, setDateInput] = useState('2026-11-01')
 
+  // Initialize form data dynamically from default date
+  const [formData, setFormData] = useState(() => {
+    const d = new Date('2026-11-01')
+    const day = d.getDate()
+    const month = d.getMonth() + 1
+    const dayOfWeek = (d.getDay() + 6) % 7
+    const past = calculateDynamicPastFeatures(day, month, dayOfWeek)
+    return {
+      day,
+      month,
+      day_of_week: dayOfWeek,
+      is_weekend: dayOfWeek >= 5 ? 1 : 0,
+      is_salary_day: day <= 5 ? 1 : 0,
+      is_month_start: day <= 5 ? 1 : 0,
+      is_month_end: day >= 28 ? 1 : 0,
+      ...past
+    }
+  })
+
+  // Dynamic date change: automatically recalculates yesterday's cash, 7-day avg, volatility & lag-7
   const handleDateChange = (e) => {
     const val = e.target.value
     setDateInput(val)
@@ -73,6 +143,9 @@ export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
     const isMonthStart = day <= 5 ? 1 : 0
     const isMonthEnd = day >= 28 ? 1 : 0
 
+    // Automatically recalculate realistic past operating features for this exact calendar date!
+    const dynamicPast = calculateDynamicPastFeatures(day, month, dayOfWeek)
+
     const updated = {
       ...formData,
       day,
@@ -81,16 +154,47 @@ export default function PredictionForm({ onSubmit, isSubmitting, userRole }) {
       is_weekend: isWeekend,
       is_salary_day: isSalary,
       is_month_start: isMonthStart,
-      is_month_end: isMonthEnd
+      is_month_end: isMonthEnd,
+      ...dynamicPast
     }
 
     setFormData(updated)
+
+    // Synchronize active scenario pill based on the date picked
+    if (isSalary) {
+      setActiveScenario('salary_surge')
+    } else if (isWeekend) {
+      setActiveScenario('weekend_rush')
+    } else {
+      setActiveScenario('standard_weekday')
+    }
   }
 
+  // When scenario is clicked, set date and dynamic features
   const applyScenario = (key) => {
     setActiveScenario(key)
-    const s = SCENARIOS[key]
-    setFormData({ ...s.values })
+    let targetDateStr = '2026-11-01'
+    if (key === 'salary_surge') targetDateStr = '2026-11-01' // 1st of month
+    else if (key === 'weekend_rush') targetDateStr = '2026-11-07' // Saturday
+    else targetDateStr = '2026-11-11' // Wednesday
+
+    setDateInput(targetDateStr)
+    const d = new Date(targetDateStr)
+    const day = d.getDate()
+    const month = d.getMonth() + 1
+    const dayOfWeek = (d.getDay() + 6) % 7
+    const dynamicPast = calculateDynamicPastFeatures(day, month, dayOfWeek)
+
+    setFormData({
+      day,
+      month,
+      day_of_week: dayOfWeek,
+      is_weekend: dayOfWeek >= 5 ? 1 : 0,
+      is_salary_day: day <= 5 ? 1 : 0,
+      is_month_start: day <= 5 ? 1 : 0,
+      is_month_end: day >= 28 ? 1 : 0,
+      ...dynamicPast
+    })
   }
 
   const adjustYesterdayCash = (deltaLakhs) => {
